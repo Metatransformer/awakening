@@ -71,6 +71,19 @@ arrows or routes the item through the bag. The boss relic is a separate pickup:
 it remains exposed to slot pressure, extraction loss and repair exactly because
 the permanent verb is not.
 
+**The ceremony's words are authored per item, and `ArmamentDb.CEREMONY`
+(`scripts/items/armament_db.gd`) owns them.** A heading and one sentence for each
+of the six, written once — not a format string with the name dropped into it, and
+not the equipment screen's blurb shown twice. This is the only screen in the game
+that will ever tell the player what the thing DOES, so the sentence says that and
+then stops; `ItemGet` reads the two strings and has no opinion about either.
+
+It lives on `ArmamentDb` and not on an `ItemDef` because **none of the six has an
+`ItemDef` row**: shelf 1 above is a `Game.has()` flag and nothing else, so
+`ArmamentDb` *is* their definition table. A relic or a Blessing acquiring a
+ceremony later would author its line on its own row, next to its name, for the
+same reason.
+
 ---
 
 ## 1. The six usable items

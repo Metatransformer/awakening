@@ -598,8 +598,16 @@ func _kill(rig, arena: Node, boss: Node, door: Node) -> void:
 			var title := ceremony.find_child("Title", true, false) as Label
 			var display := ceremony.call(&"display_node") as Node3D
 			var ceremony_camera := ceremony.call(&"camera_node") as Camera3D
+			# The heading is AUTHORED per item now (card #128,
+			# `ArmamentDb.CEREMONY`), so this asks it to name the thing rather
+			# than to match a template. It used to require the exact string
+			# "You got the Knightly Bow", which is the sentence #128 was opened
+			# to delete.
 			_ck("H11 its title names the Knightly Bow",
-				title != null and title.text.contains("You got the Knightly Bow"))
+				title != null and title.text.contains("Knightly Bow"))
+			# 1.5 m and not 1.65: #127 brought the item DOWN to 2.05 m, which is
+			# 0.41 m over the top of a 1.65 m hero's head, and the point of the
+			# card was that 2.28 was too far over it to be a gift he is holding.
 			_ck("H12 the Bow is held above the hero",
 				display != null and display.global_position.y > hero.global_position.y + 1.5)
 			_ck("H13 its dedicated camera is current",

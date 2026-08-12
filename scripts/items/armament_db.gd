@@ -98,6 +98,93 @@ const BLURBS := {
 }
 
 
+## THE ACQUISITION SCREEN'S WORDS. One authored row per item worth a ceremony:
+## the heading `ItemGet` prints, and the one sentence the game gets to say about
+## the thing before it becomes a button the player stops reading.
+##
+## **It is a table and not a format string, and that is the whole of card #128.**
+## The ceremony used to assemble its heading — `"You got the %s!" % name` — and
+## borrow `BLURBS` underneath it, so six acquisitions that are the most
+## significant moments in a run all said the same sentence with a noun swapped
+## out. A template cannot say what a thing DOES, because the only thing it knows
+## about the item is how it is spelled.
+##
+## **Here rather than on `ItemDef`**, which #128 asked about: none of these six
+## HAS an `ItemDef`. `docs/ITEMS.md` §0's five shelves put usable items on shelf
+## one — a flag in `Game.items`, never in the bag — and `ItemDb` carries no row
+## for any of them. This file is their def table; it already owns the name, the
+## glyph and the equipment line, and the acquisition line is the fourth thing a
+## screen asks about an item.
+##
+## **`line` is NOT `BLURBS[id]` and must not be folded into it.** `BLURBS` is one
+## clause under an icon on the equipment screen, re-read every time the player
+## opens the menu. This is read once, at full width, and it is the only place the
+## game explains what the item answers — so it names the lock, the body and the
+## cost, in Aldric's register (`StoryDb.BEATS`: the Vyr, the Sunken Cut, the
+## Explorer's Guild of Valenfeld) rather than a generic-fantasy one.
+##
+## **Every line here has been RENDERED** (`tools/directors/item_get_frame.gd`
+## beat C, `i_20_copy_*.png`). Card #31 shipped every relic lore string clipped
+## mid-word because the field wrapped to two lines and nobody looked; C4 asks the
+## live `Label` whether it drew every line it wrapped, and the Burst-Verse's is
+## the longest of the six on purpose — it is the one that proves the box.
+const CEREMONY := {
+	&"bow": {
+		"title": "The Knightly Bow",
+		"line": "Guild-strung, and older than the Guild. It answers what has not "
+			+ "turned around yet — the eye set above a barred door, the sentry "
+			+ "across the water. It spends arrows, and nothing down here makes "
+			+ "them for you.",
+	},
+	&"hookshot": {
+		"title": "The Hookshot",
+		"line": "Vyr work, and it still runs. Put the hook in a ring and the far "
+			+ "side comes to you, or you go to it. It draws no blood — it holds a "
+			+ "body still for exactly as long as it takes you to close.",
+	},
+	&"burst": {
+		"title": "The Burst-Verse",
+		"line": "A working, not a weapon: you read it and the air comes apart. It "
+			+ "takes a cracked pillar out of a wall, a raised guard off an arm, "
+			+ "and a Riser off the floor for good. Charges are bought upstairs; "
+			+ "the Cut sells none.",
+	},
+	&"sustain": {
+		"title": "The Sustain-Verse",
+		"line": "The alchemist read it over once and it stayed with you. It holds "
+			+ "a chain through one break — one, not a while. The Heat you keep "
+			+ "rides home in your pack, where the Guild charges you for it.",
+	},
+	&"ballast": {
+		"title": "The Ballast-Verse",
+		"line": "The oldest bargain in the Sunken Cut. It burns the cheapest thing "
+			+ "in your pack to take a blow that was going to take you. You come up "
+			+ "lighter. You come up.",
+	},
+	&"far_lantern": {
+		"title": "The Far Lantern",
+		"line": "It has no button and it never will. Carry it down to the last "
+			+ "door in the Cut — the one Aldric has never seen open — and the "
+			+ "descent goes on past it.",
+	},
+}
+
+
+## The acquisition heading. Falls back to the item's name rather than to the old
+## template: an id that reaches the ceremony without a `CEREMONY` row is a new
+## item somebody forgot to write for, and printing its NAME is the failure that
+## does the least damage on screen while still being obviously unfinished.
+static func ceremony_title(id: StringName) -> String:
+	var row: Dictionary = CEREMONY.get(id, {})
+	return String(row.get("title", name_of(id)))
+
+
+## The one sentence. Falls back to the equipment line, which is at least true.
+static func ceremony_line(id: StringName) -> String:
+	var row: Dictionary = CEREMONY.get(id, {})
+	return String(row.get("line", blurb(id)))
+
+
 ## A BOTTLE is not an armament -- it never goes in a hand -- but it is bindable,
 ## and the two surfaces that draw a bound thing (the HUD cross and the Items
 ## screen) route every id through here. Answering for bottles in this one place

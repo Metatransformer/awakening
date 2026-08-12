@@ -368,7 +368,13 @@ func _build_overlay() -> void:
 
 	var title := Label.new()
 	title.name = "Title"
-	title.text = "You got the %s!" % _ceremony_name()
+	# AUTHORED, not assembled (card #128). `ArmamentDb.CEREMONY` carries the
+	# heading and the sentence per item; this screen no longer has an opinion
+	# about how either is worded. It used to read
+	# `"You got the %s!" % _ceremony_name()`, which is why `_ceremony_name`'s
+	# "The "-trimming went with it — a heading that is written down does not need
+	# to be repaired to fit a sentence around it.
+	title.text = ArmamentDb.ceremony_title(item_id)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -376,14 +382,15 @@ func _build_overlay() -> void:
 	title.anchor_top = 0.06
 	title.anchor_right = 0.96
 	title.anchor_bottom = 0.50
-	# The official item names include qualifiers such as "Knightly" and "Far".
-	# H1 keeps the whole sentence on one line at the 1280-wide proof viewport.
+	# H1, and `ArmamentDb.CEREMONY`'s headings are written to sit on one line of
+	# it at the 1280-wide proof viewport. `item_get_frame` C2 measures that off
+	# the live Label rather than trusting the character count.
 	UITheme.apply_text_style(title, UITheme.TYPE_H1)
 	panel.add_child(title)
 
 	var blurb := Label.new()
 	blurb.name = "Blurb"
-	blurb.text = ArmamentDb.blurb(item_id)
+	blurb.text = ArmamentDb.ceremony_line(item_id)
 	blurb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	blurb.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	blurb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -402,8 +409,3 @@ func _fit_overlay() -> void:
 	_overlay_root.position = Vector2.ZERO
 	_overlay_root.size = get_viewport().get_visible_rect().size
 
-
-func _ceremony_name() -> String:
-	var display_name := ArmamentDb.name_of(item_id)
-	return display_name.trim_prefix("The ") if display_name.begins_with("The ") \
-		else display_name
