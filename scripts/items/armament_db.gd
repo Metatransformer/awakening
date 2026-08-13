@@ -20,19 +20,18 @@ const NAMES := {
 	&"bow": "Knightly Bow",
 	&"hookshot": "Hookshot",
 	&"arrow": "Arrows",
-	# The first of the three workings (`docs/GDD.md` §6.5). It is a ROW here and
+	# The first of the two workings (`docs/GDD.md` §6.5). It is a ROW here and
 	# nothing else -- no school, no mana, no casting layer. What makes a working
 	# a working rather than a spell is that it arrives as a stop on the same ring
 	# the sword is on, and this table is where that is decided.
 	&"burst": "The Burst-Verse",
-	# The other two (`docs/GDD.md` §6.5). They arrive by a different door -- Burst
-	# comes off the Slag Ogre and these two are READ at the alchemist's counter,
+	# The other working (`docs/GDD.md` §6.5). It arrives by a different door -- Burst
+	# comes off the Slag Ogre and Ballast is READ at the alchemist's counter,
 	# which `Game.armament_owned()` asks `RelicDb.knows_working()` about -- and
-	# once they are here they are the same kind of thing as Burst and get the
-	# same four rows. That sameness is the acceptance criterion: if either of
-	# these had needed a table of its own, the working would have stopped being a
+	# once it is here it is the same kind of thing as Burst and gets the
+	# same four rows. That sameness is the acceptance criterion: if it had needed
+	# a table of its own, the working would have stopped being a
 	# usable item and started being a casting layer.
-	&"sustain": "The Sustain-Verse",
 	&"ballast": "The Ballast-Verse",
 	&"far_lantern": "Far Lantern",
 }
@@ -51,7 +50,7 @@ const ICONS := {
 	&"arrow": "res://assets/ui/icons/hud/arrow.png",
 }
 
-## Two letters for anything with no icon -- the empty hand and the three
+## Two letters for anything with no icon -- the empty hand and the two
 ## workings. An empty cell would read as "you have no bow", which is a lie the UI
 ## must never tell.
 ##
@@ -72,10 +71,9 @@ const LETTERS := {
 	# glyph that would have to be un-drawn the day somebody asks what it is.
 	&"burst": "BU",
 	# Same reason, and the two letters are the first two of each name rather than
-	# an initial and a flourish -- three cells reading BU / SU / BA on one ring
-	# is a set a player can learn in one look, and a player who has all three has
+	# an initial and a flourish -- two cells reading BU / BA on one ring
+	# is a set a player can learn in one look, and a player who has both has
 	# them side by side.
-	&"sustain": "SU",
 	&"ballast": "BA",
 	&"far_lantern": "FL",
 }
@@ -90,10 +88,9 @@ const BLURBS := {
 	&"hookshot": "Crosses a gap, or brings the gap to you.",
 	&"arrow": "Useless without the bow, which is why the bow gates them.",
 	&"burst": "Read it and the air comes apart. Doors, mostly.",
-	# Both blurbs name the COST, because that is what these two are for -- neither
-	# raises a number (GDD §6.3), and a line that only said what you get would be
+	# Ballast's blurb names the COST, because that is what it is for -- it does not
+	# raise a number (GDD §6.3), and a line that only said what you get would be
 	# describing a buff.
-	&"sustain": "The chain keeps one break. The fee keeps the difference.",
 	&"ballast": "Burn the cheapest thing you came for. Wear it instead.",
 	&"far_lantern": "A light kept for the last lock, where the descent opens beyond it.",
 }
@@ -181,8 +178,7 @@ static func ammo_of(id: StringName) -> StringName:
 		&"arrow": return &"arrows"
 		&"bow": return &"arrows"
 		&"burst": return &"charges"
-		# One pool for all three workings -- see the note over `K.BALLAST_TIME`.
-		&"sustain": return &"charges"
+		# One pool for both workings -- see the note over `K.BALLAST_TIME`.
 		&"ballast": return &"charges"
 	return &""
 
@@ -211,7 +207,6 @@ static func hand_count(id: StringName) -> StringName:
 	match id:
 		&"arrow": return &"arrows"
 		&"burst": return &"charges"
-		&"sustain": return &"charges"
 		&"ballast": return &"charges"
 	return &""
 
@@ -239,9 +234,9 @@ static func hand_count(id: StringName) -> StringName:
 ##
 ## Written as spend-borrows-when-nothing-beside-it-IS-that-count rather than as
 ## an `id == &"bow"` arm, because that is the actual rule and it is stable under
-## the ring growing: the three workings each already ARE their count and return
+## the ring growing: the two workings each already ARE their count and return
 ## on the first line, so they can never reach the borrow, and no id in
-## `LEFT_POOL` spends anything. A fourth id that spends a pool it is not would
+## `LEFT_POOL` spends anything. A third id that spends a pool it is not would
 ## get the same behaviour without a second branch to remember.
 ##
 ## The two rejected options, so this is not re-opened: making the absence
@@ -289,9 +284,8 @@ static func action_of(id: StringName) -> StringName:
 		&"hookshot": return &"attack"
 		# A working is cast with the same two shoulders (`docs/GDD.md` §6.5 --
 		# "nothing about the input layer changes"), so it takes the same cap.
-		# All three of them, which is what that sentence is worth: the ring grew
-		# by two stops and the input layer did not grow at all.
+		# Both of them, which is what that sentence is worth: the ring grew
+		# by one stop and the input layer did not grow at all.
 		&"burst": return &"attack"
-		&"sustain": return &"attack"
 		&"ballast": return &"attack"
 	return &""

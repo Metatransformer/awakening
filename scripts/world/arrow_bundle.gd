@@ -3,9 +3,9 @@ extends Area3D
 ## A tied bundle of arrows on the floor. Walk over it and they go in the quiver.
 ##
 ## **It is not a LootMote and it must not become one.** A mote goes in the BAG,
-## which means it takes a slot, carries heat, is worth gold, and dies with the
-## run. Arrows are none of those things: they live on `Game`, they survive death,
-## they cost no slot, and nobody ever sold one. Routing them through the bag
+## which means it takes a slot, is worth gold, and dies with the run. Arrows are
+## none of those things: they live on `Game`, they survive death, they cost no
+## slot, and nobody ever sold one. Routing them through the bag
 ## would put ammunition on the extraction fee -- you would pay a quarter of your
 ## arrows' worth to carry them home -- and it would make a full bag refuse the
 ## one pickup that a player with an empty quiver most needs.
@@ -18,10 +18,9 @@ extends Area3D
 ## a bundle is refused by a full quiver, which is not a problem -- it is a bundle
 ## you should come back for, so it stays lit and stays put.
 ##
-## No magnetism. Heat pulls loot to you because sweeping a chain is a skill the
-## window is too short for; arrows are supply, they are not on a clock, and a
-## quiver that hoovers itself across the room would make the bundle's PLACEMENT
-## meaningless. Placement is the whole point -- see `Dungeon._place_supply`.
+## Arrows are supply, and a quiver that hoovers itself across the room would make
+## the bundle's PLACEMENT meaningless. Placement is the whole point -- see
+## `Dungeon._place_supply`.
 
 ## How many arrows a floor bundle carries. Two batches of fletching, or a fifth
 ## of a full quiver: enough to get the bow back into a fight, not enough to make

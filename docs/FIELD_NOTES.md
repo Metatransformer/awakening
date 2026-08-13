@@ -10,7 +10,7 @@ precommitted human gate is
 The bounded implementation and deterministic proof are complete. The five cold
 human sessions remain pending and are the only route through that gate.
 
-Only the five observations and three doctrines specified here are authorised.
+Only the five observations and two doctrines specified here are authorised.
 They are bounded dungeon progression, not authority for a larger skill tree,
 repeatable currency or production content. Implementation cannot prove the
 human hypothesis.
@@ -42,12 +42,12 @@ on which Aldric can debrief what the run actually revealed.
    is no sixth observation.
 5. **Hidden until observed.** Unobserved entries never appear as objectives,
    checklist rows, silhouettes or completion fractions.
-6. **Three fixed doctrines.** Each doctrine has one rank, costs two notes and
-   cannot be refunded or respecced. There is no fourth doctrine.
+6. **Two fixed doctrines.** Each doctrine has one rank, costs two notes and
+   cannot be refunded or respecced. There is no third doctrine.
 7. **A real first choice.** A typical first descent awards at least two notes at
    its first debrief, making one doctrine affordable immediately.
-8. **Finite opportunity cost.** Five total notes can buy at most two of the
-   three doctrines. One doctrine must remain unbought on a completed save.
+8. **Finite boundary.** Five total notes buy both doctrines and leave one note.
+   There is no repeatable faucet or additional rank to spend it on.
 9. **Reuse the home loop.** Field Notes use the existing return receipt,
    Aldric's service, `Catalogue`/`TradeScreen`, `Game` save architecture,
    `Game.upgrades` and event bus.
@@ -68,13 +68,14 @@ Field Notes are a closed finite economy, not a renewable grind currency.
 |---|---|---:|
 | **Faucet** | First award of an authored observation id at garrison debrief | 1 note × 5 ids = **5 total** |
 | **Transform** | A run's pending, never-before-awarded observation id becomes a permanent note and awarded id | Once per id; extraction or death debrief only |
-| **Drain** | Buy one one-rank doctrine from Aldric | 2 notes × at most 2 affordable purchases |
-| **Remainder** | The finite cap prevents full convergence | 1 note remains after two purchases |
+| **Drain** | Buy one one-rank doctrine from Aldric | 2 notes × 2 purchases |
+| **Remainder** | The finite cap exceeds the two fixed drains by one | 1 note remains after both purchases |
 
 The faucet rate is encounter-shaped rather than hourly: a typical first descent
 must expose the descent and mandatory Cistern gate-cycle observations, yielding
 at least two notes at first debrief. No repeatable action increases the rate.
-The drain is desirable permanent power with an explicit trade-off, not a tax.
+The first purchase still asks which benefit matters now; the finite system can
+eventually complete both doctrines without becoming a repeatable grind.
 
 ## Fixed observations
 
@@ -104,7 +105,6 @@ skill-tree screen or stat category.
 |---|---|---:|---|
 | `doctrine_rope_drill` | **Rope Drill** | 2 notes | Extraction world channel falls from **1.2 seconds to 1.0 second**. |
 | `doctrine_measured_breath` | **Measured Breath** | 2 notes | Stamina regeneration is **5% faster**. |
-| `doctrine_sweep_pattern` | **Sweep Pattern** | 2 notes | Heat magnet radius is **+0.5 m at Warm or above**. |
 
 There is no refund or respec. A bought row is complete at rank 1 and cannot be
 bought again.
@@ -118,7 +118,7 @@ enter the Cistern
   -> arrive at the garrison return receipt / debrief
   -> newly observed ids not already in Game.awarded are awarded once
   -> receipt pairs each awarded note with the observation that produced it
-  -> Aldric's Field Notes service shows three doctrines and the note balance
+  -> Aldric's Field Notes service shows two doctrines and the note balance
   -> compare doctrines; spend two notes on one permanent rank or save them
   -> descend again for a named unearned observation / doctrine choice
 ```
@@ -130,7 +130,7 @@ names or count of observations that have not happened.
 
 | Owner | Responsibility |
 |---|---|
-| Static Field Notes definition owner | The five observation ids and display text; the three doctrine ids, costs, ranks and exact effects. It is ordinary static data, not an autoload. |
+| Static Field Notes definition owner | The five observation ids and display text; the two doctrine ids, costs, ranks and exact effects. It is ordinary static data, not an autoload. |
 | Existing run state | A set of pending observation ids for the current descent. It does not own permanent currency or purchases. |
 | `Game` / existing save architecture | Permanent note balance, awarded observation ids and bought one-rank doctrines in `Game.upgrades`; save/load and migration truth. |
 | Existing return/debrief path | Atomically resolve pending ids against awarded ids, present newly awarded rows and request the existing save path. |
@@ -148,7 +148,7 @@ Garrison (existing scene root)
 ├── ReturnReceipt (existing Control)       # debrief + newly awarded note rows
 └── AldricCounter (existing Node3D)        # Field Notes interaction
     └── TradeScreen (existing Control)
-        └── Catalogue (existing grammar)   # three doctrine rows + note balance
+        └── Catalogue (existing grammar)   # two doctrine rows + note balance
 ```
 
 No child above is a new screen, NPC or source of truth. The receipt and
@@ -161,7 +161,7 @@ definitions.
 | `ReturnReceipt` | Shows which newly observed events became notes during this debrief; hides unobserved definitions. |
 | `AldricCounter` | Opens the existing Field Notes service; contains no balance or doctrine truth. |
 | `TradeScreen` | Reuses existing focus, affordability and held-confirm behaviour for note purchases. |
-| `Catalogue` | Builds exactly three doctrine rows from static definitions and authoritative `Game` state. |
+| `Catalogue` | Builds exactly two doctrine rows from static definitions and authoritative `Game` state. |
 
 ## Signal map
 
@@ -174,7 +174,7 @@ existing event bus rather than polling world or UI state.
 | Existing extraction / death return event | Existing run flow | Garrison debrief | Cause one debrief after normal bag/extraction resolution. |
 | `field_notes_awarded` | `Game` during debrief | Return receipt, Aldric catalogue, save path | Newly awarded ids and new balance; refresh presentation and persist once. |
 | `doctrine_purchased` | Aldric catalogue transaction | `Game`, event bus | Stable doctrine id and cost; validate, deduct and set its rank to 1 atomically. |
-| Existing upgrade change event | `Game` after purchase | Affected gameplay systems and catalogue | Refresh the extraction, stamina or Heat effect without polling. |
+| Existing upgrade change event | `Game` after purchase | Affected gameplay systems and catalogue | Refresh the extraction or stamina effect without polling. |
 
 ## Data-flow traces
 
@@ -214,7 +214,7 @@ not maintain separate award arithmetic.
 - No random observation, repeatable faucet, daily, challenge or grind track.
 - No revealed objective list, journal, checklist, quest marker or completion
   percentage for unobserved entries.
-- No fourth doctrine, second rank, refund, respec or way to buy all three.
+- No third doctrine, second rank, refund or respec.
 - No skill tree, new stat category, class, level or experience system.
 - No new autoload, screen, NPC, scene/map, dialogue tree, input or player verb.
 - No change to bag loss, document-case rules, relic loss or extraction pricing
@@ -225,10 +225,10 @@ not maintain separate award arithmetic.
 
 The intended aesthetic is **homecoming as learning** and **specific
 anticipation**. The required dynamic is that a player connects a note to
-something they actually observed, weighs at least two doctrine uses, makes a
-finite opportunity-cost choice and later names a specific doctrine as a reason
-to pursue another first-time observation. The mechanic is the five-id finite
-faucet, debrief transform and three two-note drains.
+something they actually observed, weighs the two doctrine uses, chooses which
+to buy first and later names a specific doctrine as a reason to pursue another
+first-time observation. The mechanic is the five-id finite faucet, debrief
+transform and two two-note drains.
 
 This is a hypothesis, not evidence. The precommitted behavioral thresholds,
 session protocol and eventual decision live only in

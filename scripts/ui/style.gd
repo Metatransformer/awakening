@@ -90,7 +90,7 @@ const HEALTH_ORIGIN := Vector2(0.031, 0.882)
 ## walks across the screen and stops being a shape you recognise peripherally.
 const HEALTH_W := 0.268            ## 343 px @1280
 const HEALTH_H := 15.0             ## reference px
-## One shared frame language for the four player meters. Health carries the
+## One shared frame language for the three player meters. Health carries the
 ## deeper face and stronger diagonal; the authored bar rectangles and row
 ## positions do not move. Even the 6 px Tier 2 meters retain a 4 px live track.
 const METER_BEZEL := 1.0
@@ -107,8 +107,8 @@ const METER_FILL_SHADOW_ALPHA := 0.32
 const STAMINA_RATIO := 0.62
 const STAMINA_H := 8.0
 const STAMINA_GAP := 4.0
-## Magic, third in the "you" stack. Narrower than stamina and wider than heat, so
-## the pole tapers -- four bars of the same length is a block, and the taper is
+## Magic, third in the "you" stack. Narrower than stamina, so the pole tapers --
+## three bars of the same length would be a block, and the taper is
 ## what lets the stack be told apart at the edge of vision without reading any
 ## of it.
 ##
@@ -118,37 +118,25 @@ const STAMINA_GAP := 4.0
 ## pole and the eye starts there.
 ##
 ## **6 tall, not 8, and 6 px of gap above it rather than 4.** That pair is what
-## makes the pole read as TWO instruments instead of four (HUD_PLAN decision 24).
+## makes the pole read as TWO instruments instead of three (HUD_PLAN decision 24).
 ## Health 15 and stamina 8 are Tier 1 -- read mid-fight without moving your eyes;
-## magic, heat and draughts are Tier 2, glanced between beats. Before this, magic
+## magic and draughts are Tier 2, glanced between beats. Before this, magic
 ## and stamina were the same height, the same construction, the same ticks and the
 ## same left edge, differing only in hue and 35 px of width -- so the only thing
 ## separating a Tier 1 row from a Tier 2 one was colour, which is exactly the
 ## channel a colour-blind player does not have. Now proximity groups them and
-## uniform weight finishes the job: 15 / 8, a 6 px break, then 6 / 6 / 6.
+## uniform weight finishes the job: 15 / 8, a 6 px break, then 6 / 6.
 ##
-## **It costs zero pixels, and that is checkable.** At 720p magic's top moves
-## 666 -> 668 and its bottom stays at 674, so heat (678), the draught row (688)
-## and the pole bottom (694) do not move, and the 4 px of safe-margin slack under
-## the pole is unchanged. Verified in a rendered frame, not derived here.
+## At 720p magic's top is 668 and its bottom is 674; the draught row starts at
+## 678, leaving a clean 4 px gap.
 const MAGIC_RATIO := 0.52
 const MAGIC_H := 6.0
 const MAGIC_GAP := 6.0
-## The heat bar, third in the "you" stack and shortest of the three. It belongs
-## in this pole rather than the money pole even though it PAYS in money: what it
-## reports is a state of the body -- how fast you are killing and how long you
-## have -- and you read it with the same glance that asks "can I dodge". What it
-## is worth is printed beside it; what it has EARNED is over in the money pole,
-## and that separation is deliberate.
-const HEAT_RATIO := 0.44
-const HEAT_H := 6.0
-const HEAT_GAP := 4.0
 ## The draught row -- the LAST row of the pole, and the only one that is not a
-## meter. Same width as heat so the pole's taper ends cleanly, same height so the
-## three Tier 2 rows are one weight (see MAGIC_H), and its own gap constant so
-## that adding a row below it never means editing heat's.
+## meter. Narrower than magic so the pole's taper ends cleanly, and the same
+## height so the two Tier 2 rows are one weight (see MAGIC_H).
 ##
-## Its geometry is here and its ROW INDEX is `Hud._pole_top(s, 4)`. Do not write
+## Its geometry is here and its ROW INDEX is `Hud._pole_top(s, 3)`. Do not write
 ## the stack sum anywhere else: two expressions for one stack is how the row
 ## landed on the stamina bar once and on the magic bar a second time.
 const DRAUGHT_RATIO := 0.44
@@ -158,10 +146,6 @@ const DRAUGHT_GAP := 4.0
 ## containers rather than as one ticked bar -- the whole point of the row not
 ## being a meter (HUD_PLAN decision 30).
 const DRAUGHT_SLOT_GAP := 4.0
-# PREMIUM_BASELINE (0.735) was here, and its comment described a money pole with
-# a total at 0.900 and a fee at 0.940 -- two readouts deleted in 2026-08-09. The
-# heat premium is drawn beside the heat bar in the VITALS pole now, which is
-# where a state of the body belongs. HUD_PLAN decision 14's dead-constant sweep.
 ## --- The equipment strip, bottom-left --------------------------------------
 ## One compact cave-rock housing for [left hand][right hand][selected item].
 ## The paintings identify the equipment; the live bindings are small overlays

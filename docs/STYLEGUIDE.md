@@ -175,7 +175,7 @@ worth keeping, and it is about a *count*, not about a particular set of integers
 
 | px @720 | Used for |
 |---|---|
-| **10** | equipment action hints, ammo / charge numeral, bottle count `n/m`, slips `+N`, heat multiplier, floor name |
+| **10** | equipment action hints, ammo / charge numeral, bottle count `n/m`, slips `+N`, floor name |
 | **14** | interact prompt, autosave notice, cell lettering |
 | **16** | floor level, item toast |
 
@@ -1046,7 +1046,7 @@ One horizontal bar, fixed width. The width does **not** grow with max health —
 a bar that lengthens as you buy containers walks across the screen and stops
 being a shape you recognise peripherally. More containers means denser ticks.
 
-Health, stamina, magic and heat use one clean dark meter recipe: a VOID outer
+Health, stamina and magic use one clean dark meter recipe: a VOID outer
 shell around an ASH bevel face and a recessed MIDNIGHT / ASH@60% track. Both
 ends are straight parallel diagonals, never curves or clipped round corners:
 6 px on health and 3 px on the subordinate meters. A 1 px BONE-alpha upper
@@ -1056,8 +1056,8 @@ grain or surface texture inside the semantic fill. Valenfeld's cave-rock materia
 belongs to the equipment housing (§5.2), not to body resources. Ticks still cut
 through last. Health carries a 2 px
 outer bezel and 2 px inner face;
-the three subordinate meters carry 1 px of each, preserving a readable live
-track inside the 15 / 8 / 6 / 6 weight hierarchy. Partial fills end diagonally.
+the two subordinate meters carry 1 px of each, preserving a readable live
+track inside the 15 / 8 / 6 weight hierarchy. Partial fills end diagonally.
 The health ghost begins flat beneath the current fill and ends diagonally, so
 their overlap exposes a small RUST wedge. These are hard, un-antialiased pixel
 polygons. The authored bar rectangles, left edge and row positions below do not
@@ -1152,35 +1152,7 @@ like drift.
 | Ticks | 1 px VOID at each `K.MAGIC_SPIN` boundary |
 | Frame / track | Shared recipe: 1 px outer shell and inset face; straight 3 px diagonals at both ends |
 
-### 5.1d Heat — dungeon only, and deliberately not ticked
-
-The fill is **time** — how much of the window is left before the chain steps down
-— and the number beside it is **money**, what loot swept right now is worth. They
-are adjacent because the decision the bar exists to provoke is the trade between
-them: the multiplier is only worth chasing for as long as the fill lasts, and the
-fill gets *shorter* the higher the multiplier goes.
-
-**No tier ticks.** This was tried the other way first and photographed: health
-and stamina are both ticked, so ticking this looked like consistency — but on
-those two the fill and the ticks measure the *same quantity*, and here they would
-not. Four ticked segments under a nearly-full bar read as "4 of 4 tiers" at Warm,
-which is the exact opposite of true.
-
-**The track is drawn at zero.** This is the rule the whole of §5.6's ALWAYS list
-now obeys, and it was written here first: *an instrument that only appears once
-you are already doing well teaches nobody.* The multiplier is drawn at `x1.0` for
-the same reason — hiding it until tier 1 means the player meets it for the first
-time in the middle of a fight.
-
-| | |
-|---|---|
-| Origin | x `0.031` (40), top y magic bottom + 4 px (678) |
-| Bar | `0.44 ×` health width (151 px) × 6 px |
-| Fill | dim cold, MOTH at Warm, GOLD from Hot, breathing toward BONE at Blazing; RUST for 350 ms on a break |
-| Multiplier | 10 px, bar right + 22 px, centred on the row, in the fill's colour |
-| Frame / track | Shared recipe: 1 px outer shell and inset face; straight 3 px diagonals at both ends; no ticks |
-
-### 5.1e The draught row — slots, not a meter
+### 5.1d The draught row — slots, not a meter
 
 The last row of the pole, and the only one that is **not a bar**. Three slots
 today, one per *effect* that has a clock — `Game.LASTING_IDS`, and the third of
@@ -1190,7 +1162,7 @@ shape — and **four tiles** that go out one at a time — time, a count.
 
 Three rules, each of which replaced something that had shipped:
 
-1. **It is drawn when it is empty**, per §5.1d. It used to draw nothing at all
+1. **It is drawn when it is empty**, like every persistent instrument. It used to draw nothing at all
    until the first draught was drunk, so the player met the instrument in the one
    moment they had no attention to spare for learning it.
 2. **The slots never pack.** Live draughts used to be collected and drawn
@@ -1223,7 +1195,7 @@ tile of four.
 
 | | |
 |---|---|
-| Origin | x `0.031` (40), top y heat bottom + 4 px (688); **heat's own slot (678) in the garrison, where heat is not drawn** |
+| Origin | x `0.031` (40), top y magic bottom + 4 px (678) in every scene |
 | Row | `0.44 ×` health width (151 px) × 6 px, slots split evenly with a 4 px gap — 47 px each at three |
 | Mark | 6 × 6 chip, VOID @85%, shape inset 1 px: ■ Ironhide (a plate), ▲ Emberblood (a point), ▄ Ballast (a weight, sitting on the floor of the chip, in ARCANE), ✚ the fallback for the next one |
 | Tiles | 4 per slot, 2 px apart (8 px wide at three slots); lit in the effect's tint, spent as a VOID @30% notch |
@@ -1615,23 +1587,21 @@ is checked now, not merely written down.
 | 0 | Health bar | 0.882 (635) | 15 | 0.268w (343) |
 | 1 | Stamina bar | r0 bottom + 4 (654) | 8 | 0.62× (213) |
 | 2 | Magic bar | r1 bottom + **6** (668) | **6** | 0.52× (178) |
-| 3 | Heat bar (dungeon only) | r2 bottom + 4 (678) | 6 | 0.44× (151) |
-| 3′ | Heat multiplier | bar right + 22 | 10 px, centred on r3 | — |
-| 4 | Draught slots (2, one row) | r3 bottom + 4 (688); **r3's slot (678) in the garrison** | 6 | 0.44× (151) |
-| — | pole bottom, dungeon | 694 | — | 4 px inside the safe margin |
+| 3 | Draught slots (3, one row) | r2 bottom + 4 (678) | 6 | 0.44× (151) |
+| — | pole bottom | 684 | — | 14 px inside the safe margin |
 
-The 15 / 8 then 6 / 6 / 6 break is decision 24 and it is the whole reason the
+The 15 / 8 then 6 / 6 break is decision 24 and it is the whole reason the
 pole reads as two instruments: Tier 1 is read mid-fight without moving your eyes,
 Tier 2 is glanced between beats, and before this the only thing separating them
 was hue — the one channel a colour-blind player does not have.
 
 Those dimensions remain the authored bar rectangles. The dark meter recipe
-publishes and paints 2 px beyond health and 1 px beyond stamina, magic and heat;
+publishes and paints 2 px beyond health and 1 px beyond stamina and magic;
 the existing gaps accommodate those outer bounds without changing a row top.
 
 **`Hud._pole_top(s, row)` is the sole expression for this column.** Do not write
 the stack sum anywhere else; a second one put the draught row through the magic
-bar in the garrison and four pixels into the heat bar underground.
+bar.
 
 #### The equipment strip — same left edge, housing bottom at `CLUSTER_BOTTOM`
 
@@ -1733,7 +1703,6 @@ shrinking is supposed to mean.
 | Extraction hold ring (r 54) | It is the rim's own frame now. A widget and an anchor deleted rather than moved. |
 | Room name baseline (0.139) | Replaced by the top-left floor card, which anchors off its own constants. `Pal.ROOM_NAME_BASELINE` gone. |
 | Slips top (0.803) | The stack grows UPWARD from its bottom; the top is derived from the count and was never authored. `Pal.SLIPS_TOP` gone. |
-| Heat premium baseline (0.735) | The premium is drawn beside the heat bar in the vitals pole, where a state of the body belongs. `Pal.PREMIUM_BASELINE` gone. |
 | Damage arc | **Built, at r = 0.42h.** `0.28h` passes through x 438–842 and y 158–562 — straight across the middle third §2 rule 1 keeps empty for the fight, on a HUD that has since gained a prompt and a crosshair there. `Feel.damage_vignette` is deleted and `Feel` is no longer a `CanvasLayer`; the bearing rides `Bus.hero_struck(from)`. |
 
 #### The two plate roles

@@ -16,7 +16,7 @@ extends RefCounted
 ##   A  The model. Eight slots, the sword seeded, and `wheel_bindable` refusing
 ##      everything that is not a right-hand stop or a bottle you own.
 ##   B  **Auto-bind on pickup.** A bow granted underground is on the wheel
-##      before anything draws, on the LOWEST free slot; a ninth ownable thing
+##      before anything draws, on the LOWEST free slot; the ninth ownable thing
 ##      finds it full and is refused without displacing anybody.
 ##   C  The sector maths, calibrated against answers already known — every
 ##      `direction_of(slot)` reads back as that slot, the centre reads -1, and
@@ -99,7 +99,7 @@ func _clear() -> void:
 # --- A. The model -----------------------------------------------------------
 
 func _model() -> void:
-	_ck("A0 eight slots, and eight is short of the ten a player can own",
+	_ck("A0 eight slots, and eight is short of the nine a player can own",
 		Game.WHEEL_SLOTS == 8
 			and Game.WHEEL_SLOTS < Game.RIGHT_POOL.size() + K.BOTTLE_MAX)
 	_ck("A1 the array is that long", Game.wheel.size() == Game.WHEEL_SLOTS)
@@ -140,7 +140,7 @@ func _auto_bind() -> void:
 		Game.wheel_slot_of(&"bow") == 1)
 
 	# A bottle is the other kind, and it binds through the same door.
-	while Game.bottle_count() < 3:
+	while Game.bottle_count() < K.BOTTLE_MAX:
 		if not Game.add_bottle():
 			break
 	var last := Game.bottle_id(Game.bottle_count() - 1)
@@ -152,8 +152,8 @@ func _auto_bind() -> void:
 	# Full, with `burst` deliberately left OFF so there is a real pickup left to
 	# refuse. Eight distinct ids into eight slots, so nothing swaps on the way in.
 	_clear()
-	var fill: Array[StringName] = [&"sword", &"bow", &"hookshot", &"sustain",
-		&"ballast", Game.bottle_id(0), Game.bottle_id(1), Game.bottle_id(2)]
+	var fill: Array[StringName] = [&"sword", &"bow", &"hookshot", &"ballast",
+		Game.bottle_id(0), Game.bottle_id(1), Game.bottle_id(2), Game.bottle_id(3)]
 	for i in Game.WHEEL_SLOTS:
 		Game.wheel_bind(i, fill[i])
 	var snapshot := Game.wheel.duplicate()

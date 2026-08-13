@@ -7,9 +7,8 @@ const ARMAMENT_IDS: Array[StringName] = [
 ]
 const AMMO_IDS: Array[StringName] = [&"arrows", &"charges"]
 const KEY_IDS: Array[StringName] = [&"small_key", &"boss_key"]
-const WORKING_IDS: Array[StringName] = [&"sustain", &"ballast"]
+const WORKING_IDS: Array[StringName] = [&"ballast"]
 const WORKING_RELICS := {
-	&"sustain": &"sustain_verse",
 	&"ballast": &"ballast_verse",
 }
 

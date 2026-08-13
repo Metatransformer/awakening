@@ -70,7 +70,7 @@ precommitted human gate is
 [design-tests/FIELD_NOTES_PROOF.md](design-tests/FIELD_NOTES_PROOF.md).
 
 Implement exactly five fixed first-time Cistern observations, debrief awards on
-extraction or death, five total permanent notes and three one-rank doctrines at
+extraction or death, five total permanent notes and two one-rank doctrines at
 Aldric costing two notes each. Reuse the existing receipt, service and save
 surfaces. This authorises no production floors, additional observations,
 additional doctrines, repeatable faucet, checklist, item or new screen.

@@ -11,10 +11,10 @@ extends Area3D
 ## `docs/ITEMS.md` §8 D13 is the defect and card #29 is this file.
 ##
 ## **It is `ArrowBundle`'s shape, not `LootMote`'s, and that is the whole design
-## decision.** A mote goes in the BAG -- a slot, heat, gold, dead on death. A
-## charge is none of those: it lives on `Game`, it survives the run, it costs no
-## slot, and nobody ever sold one to a quartermaster. Routing ammunition through the
-## bag would put the extraction fee on the thing that opens the door.
+## decision.** A mote goes in the BAG -- a slot, gold, dead on death. A charge is
+## none of those: it lives on `Game`, it survives the run, it costs no slot, and
+## nobody ever sold one to a quartermaster. Routing ammunition through the bag
+## would put the extraction fee on the thing that opens the door.
 ##
 ## **What it is NOT is a second supply channel.** `Dungeon` rolls arrow bundles
 ## across rooms; nothing rolls these, and nothing should. GDD §6.5 makes charges

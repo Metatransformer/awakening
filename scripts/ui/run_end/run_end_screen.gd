@@ -545,9 +545,7 @@ func _build_column(parent: Node, caption_text: String, rows: Array[Dictionary],
 
 
 ## The total, which on an extraction is what the vendor will pay and on a death is
-## what the floor kept. Heat's premium is folded into `value` exactly as it is in
-## `Run.bag_value()`, and called out separately when there is any, because a
-## player who chained six kills earned that part deliberately.
+## what the floor kept.
 func _build_total(parent: Node, dead: bool) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
@@ -560,14 +558,6 @@ func _build_total(parent: Node, dead: bool) -> void:
 	what.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	what.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(what)
-
-	var premium := int(result.get("premium", 0))
-	if premium > 0:
-		var hot := Label.new()
-		UITheme.apply_text_style(hot, UITheme.TYPE_CAPTION, UITheme.TEXT_DIM)
-		hot.text = "including %d hot" % premium
-		hot.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		row.add_child(hot)
 
 	var value := Label.new()
 	UITheme.apply_text_style(value, UITheme.TYPE_TITLE,

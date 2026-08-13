@@ -2,10 +2,10 @@ class_name StatBand
 extends RefCounted
 ## The numbers that let a player choose BEFORE committing to the primary verb.
 ##
-##     ┌──────────┬──────────┬──────────┬──────────┬──────────┐
-##     │  ◇ 308   │  4 / 12  │  ◇ 1450  │   ◇ 77   │   +96    │
-##     │   BAG    │  SLOTS   │  PURSE   │   FEE    │   HEAT   │
-##     └──────────┴──────────┴──────────┴──────────┴──────────┘
+##     ┌──────────┬──────────┬──────────┬──────────┐
+##     │  ◇ 308   │  4 / 12  │  ◇ 1450  │   ◇ 77   │
+##     │   BAG    │  SLOTS   │  PURSE   │   FEE    │
+##     └──────────┴──────────┴──────────┴──────────┘
 ##       equal cells, hairline-separated, one row, never wraps
 ##
 ## MAX_CELLS is the design, not a technicality. Seven cells is a spreadsheet;

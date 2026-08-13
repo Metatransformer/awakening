@@ -29,7 +29,6 @@ func run(rig) -> void:
 	Game.grant(&"hookshot")
 	Run.enter(20190920)
 	Run.bag.clear()
-	Run.premium = 0
 	Game.arrows = 0
 
 	await _pouch(rig)

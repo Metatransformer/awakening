@@ -445,7 +445,7 @@ func _doors(scene: Node) -> void:
 func _fill_bag() -> void:
 	Run.enter(90210)
 	for row: Array in PACK:
-		Run.collect(row[0], int(row[1]), 1.0)
+		Run.collect(row[0], int(row[1]))
 
 
 func _find_mote(rig, id: StringName) -> LootMote:

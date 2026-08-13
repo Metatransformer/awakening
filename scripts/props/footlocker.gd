@@ -29,12 +29,10 @@ extends Interactable
 ## ## Both doors go through `Run`
 ##
 ## Deposit is `Run.consume()` and withdrawal is `Run.collect()`, which is not a
-## convenience: the bag's bookkeeping — the erase, the slot arithmetic, the heat
-## premium — is `Run`'s and nobody else's (its own note on `consume` says so). A
-## locker that reached into `Run.bag` directly would be a second writer, and the
-## first thing to disagree would be the heat pot: sell half a bag you had stashed
-## the hot half of, and the vendor pays a premium the remaining stacks never
-## earned.
+## convenience: the bag's erase and slot arithmetic are `Run`'s and nobody
+## else's (its own note on `consume` says so). A locker that reached into
+## `Run.bag` directly would be a second writer, and two writers are how the bag
+## total and its displayed slots start to disagree.
 ##
 ## The model is `Chest` (`scripts/world/chest.gd`) turned inside out: same lid,
 ## same hinge, and it opens every time instead of once.

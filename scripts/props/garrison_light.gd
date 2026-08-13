@@ -1,6 +1,6 @@
 class_name GarrisonLight
 extends Node3D
-## One of the twelve dark things in the courtyard, and the whole of "the
+## One of the eleven dark things in the courtyard, and the whole of "the
 ## garrison changes".
 ##
 ## `docs/GDD.md` §6.2 budgets this at **a prop and a light**, and the budget is
@@ -24,7 +24,7 @@ extends Node3D
 ## curtain on a slow reader or leave the lamp dark on a fast one.
 ##
 ## `_ready` is the other path and it is deliberately instant: a garrison rebuilt
-## after a run must come up with its lamps already on, with no twelve-way flare
+## after a run must come up with its lamps already on, with no eleven-way flare
 ## on every arrival.
 
 ## Which of `RelicDb.props()` this is. Set by `Garrison`; a light with no prop
@@ -59,8 +59,8 @@ const DARK_ALBEDO := Color(0.13, 0.12, 0.15)
 ## pixels of pale-on-pale it was when this file assumed night.
 ##
 ## The omni stays, and it is no longer redundant: one lamp barely tints the grass,
-## but twelve of them visibly warm the whole yard and the fence, and THAT is the
-## hour-one-to-hour-forty contrast the twelve props exist to produce (GDD §3).
+## but eleven of them visibly warm the whole yard and the fence, and THAT is the
+## hour-one-to-hour-forty contrast the eleven props exist to produce (GDD §3).
 ## Shape and scale, never a shader. [tune]
 const HEAD := 0.95
 const POST_H := 2.35

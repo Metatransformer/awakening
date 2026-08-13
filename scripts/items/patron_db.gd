@@ -23,7 +23,7 @@ static var PATRONS := {
 		"rite": "A basin filled from running water.",
 		"color": Color("68a9bd"),
 		"kind": &"basin",
-		"blessings": [EchoDb.SLOW_FADE, EchoDb.RETURNING_SHAFT],
+		"blessings": [EchoDb.RETURNING_SHAFT],
 	},
 	LAST_GUEST: {
 		"name": "The Last Guest",
@@ -31,7 +31,7 @@ static var PATRONS := {
 		"rite": "An unlit lamp set before a closed door.",
 		"color": Color("c48a62"),
 		"kind": &"door",
-		"blessings": [EchoDb.SECOND_WIND, EchoDb.BLAZING_TITHE],
+		"blessings": [],
 	},
 	OLD_HARROW: {
 		"name": "Old Harrow",
@@ -39,7 +39,7 @@ static var PATRONS := {
 		"rite": "A crooked spade bound with new growth.",
 		"color": Color("7fa66b"),
 		"kind": &"harrow",
-		"blessings": [EchoDb.DEEP_POCKET, EchoDb.FULL_CUP],
+		"blessings": [EchoDb.DEEP_POCKET],
 	},
 	OLD_MAN_MOUNTAIN: {
 		"name": "Old Man Under the Mountain",
@@ -47,7 +47,7 @@ static var PATRONS := {
 		"rite": "A cairn stacked over a shut seam.",
 		"color": Color("b29a68"),
 		"kind": &"mountain",
-		"blessings": [EchoDb.ANSWERING_STRIKE, EchoDb.QUIET_ROOM],
+		"blessings": [EchoDb.QUIET_ROOM],
 	},
 	GOOD_NEIGHBOR: {
 		"name": "The Good Neighbor",
@@ -55,7 +55,7 @@ static var PATRONS := {
 		"rite": "An empty chair drawn close to the hearth.",
 		"color": Color("c8796f"),
 		"kind": &"neighbor",
-		"blessings": [EchoDb.HELD_NOTE, EchoDb.COLD_LEDGER],
+		"blessings": [],
 	},
 	GREY_WALKER: {
 		"name": "The Grey Walker",
@@ -190,16 +190,13 @@ static func validate() -> PackedStringArray:
 			out.append("%s: name duplicates %s" % [id, seen_names[display_name]])
 		seen_names[display_name] = id
 
-		var blessings := blessings_of(id)
-		if blessings.size() != 2:
-			out.append("%s: must own exactly two blessings" % id)
-		for blessing_id in blessings:
+		for blessing_id in blessings_of(id):
 			if not echo_ids.has(blessing_id):
 				out.append("%s: %s is not an EchoDb row" % [id, blessing_id])
 			blessing_counts[blessing_id] = int(blessing_counts.get(blessing_id, 0)) + 1
 
-	if blessing_counts.size() != echo_ids.size():
-		out.append("the patron partition must cover all 12 EchoDb rows")
+	if blessing_counts.size() != 5:
+		out.append("the patron partition must cover all 5 EchoDb rows")
 	for echo_id in echo_ids:
 		var count := int(blessing_counts.get(echo_id, 0))
 		if count != 1:

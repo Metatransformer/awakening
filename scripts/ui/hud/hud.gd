@@ -101,18 +101,6 @@ const EBAR_FALLBACK_Y := 2.0
 ## is a colour, not a measurement you have to take.
 const STAMINA_TICKS := 3           ## rolls-from-full, drawn as boundaries
 
-# --- Heat --------------------------------------------------------------------
-## Seconds the bar burns RUST after the chain steps down. The break has to be
-## an EVENT -- a bar that merely gets shorter when you are hit is a bar the
-## player learns about three runs later, from the wrong conclusion.
-##
-## Long against the block flash's 0.06 and the rim's 0.10, and deliberately so:
-## those two report that something touched you, this one reports that a
-## multiplier you spent nine kills building just went away. It is also the
-## shortest flash tools/directors/heat_flow.gd could reliably photograph, which
-## is a fair proxy for the shortest one a player will reliably notice.
-const HEAT_BREAK_FLASH := 0.35
-
 # --- Equipment strip (§5.2) --------------------------------------------------
 ## The hands, left to right as they are on the body. What is IN them comes from
 ## Game.armament(); this is no longer a fixed list of everything that exists.
@@ -307,12 +295,6 @@ var _ebar_ray := PhysicsRayQueryParameters3D.new()
 ## A bow or a hookshot is out, so the middle of the screen is a sight.
 var _aiming: bool = false
 var _last_quarters: int = -1
-## Heat, mirrored from the signal. The WINDOW is not mirrored -- it drains every
-## frame and is read straight off Heat when the bar draws, the same way health
-## is read off Game. See the note on Heat._process.
-var _heat_tier: int = 0
-var _heat_kills: int = 0
-var _heat_break_t: float = -1.0
 ## "(E) OPEN", or "" when there is nothing in reach. Owned by the Prompt autoload.
 var _prompt: String = ""
 ## True exactly while combat's perfect-dodge reward window is available.
@@ -432,8 +414,6 @@ func _ready() -> void:
 	# that function has the last word on this property.
 	Bus.screen_opened.connect(func(id: StringName) -> void: _on_screen(id, true))
 	Bus.screen_closed.connect(func(id: StringName) -> void: _on_screen(id, false))
-	Bus.heat_changed.connect(_on_heat)
-	Bus.heat_tier_changed.connect(_on_heat_tier)
 	Bus.escape_rope_broken.connect(_on_escape_rope_broken)
 	Saves.autosaved.connect(_on_autosaved)
 	Bus.shield_blocked.connect(_on_blocked)
@@ -557,21 +537,6 @@ func _on_magic(value: int, max_value: int) -> void:
 	_magic = value
 	_max_magic = max_value
 	_repaint()
-
-
-func _on_heat(kills: int, tier: int, _window01: float) -> void:
-	_heat_kills = kills
-	_heat_tier = tier
-	_wake()
-
-
-## Only the FALL flashes. A tier gained already announces itself -- the bar
-## jumps, the multiplier changes, and the loot on the floor gets brighter -- and
-## flashing both directions would make the two events the same event.
-func _on_heat_tier(_tier: int, rising: bool) -> void:
-	if not rising:
-		_heat_break_t = 0.0
-	_wake()
 
 
 func _on_prompt(text: String) -> void:
@@ -865,7 +830,7 @@ func _process(delta: float) -> void:
 		busy = true
 
 	for t in [&"_toast_t", &"_save_t", &"_floor_t", &"_rim_flash_t", &"_sweep_t",
-			&"_block_flash_t", &"_heat_break_t", &"_arc_t"]:
+			&"_block_flash_t", &"_arc_t"]:
 		var v: float = get(t)
 		if v >= 0.0:
 			set(t, v + delta)
@@ -890,18 +855,10 @@ func _process(delta: float) -> void:
 	if _block_flash_t > (0.24 if _parry_flash else 0.06):
 		_block_flash_t = -1.0
 		_parry_flash = false
-	if _heat_break_t > HEAT_BREAK_FLASH:
-		_heat_break_t = -1.0
-
 	# T3 breathes, so the HUD keeps ticking while the bag is that valuable.
 	if Pal.tier(_target_value) >= 3 or _lock_target != null or _extract_hold > 0.0:
 		busy = true
-	# A live chain is a countdown, and a countdown that only repaints on a signal
-	# is a countdown that jumps. This is the one thing on the HUD that genuinely
-	# wants a frame-by-frame repaint, and it stops the moment the chain is cold.
-	if Heat.kills > 0:
-		busy = true
-	# Same argument as the chain: a draught bar is a countdown, and it drains for
+	# A draught bar is a countdown, and it drains for
 	# 45 s off a single signal. Stops the moment the last one runs out.
 	if not Game.draughts.is_empty():
 		busy = true
@@ -1053,8 +1010,7 @@ func enemy_bar_rects() -> Dictionary:
 ## than designed"*. A fourth entry is an amendment to that document, argued in
 ## the same breath — not a number added here because one label was awkward.
 ##
-##   10  action hints, ammo / charge numeral, bottle count, slips +N,
-##       heat multiplier, floor name
+##   10  action hints, ammo / charge numeral, bottle count, slips +N, floor name
 ##   14  interact prompt, autosave notice, cell lettering
 ##   16  floor level, item toast
 const TYPE_LADDER: Array[float] = [10.0, 14.0, 16.0]
@@ -1160,7 +1116,6 @@ func _draw_hud() -> void:
 	_draw_health(s)
 	_draw_stamina(s)
 	_draw_magic(s)
-	_draw_heat(s)
 	_draw_draughts(s)
 	_draw_equipment_plate(s)
 	_draw_hands(s)
@@ -1472,7 +1427,7 @@ func _draw_floor(s: Vector2) -> void:
 
 
 # --- Player meters -----------------------------------------------------------
-## Health, stamina, magic and heat share this shell so their frame language
+## Health, stamina and magic share this shell so their frame language
 ## cannot drift. Enemy bars are world markers only 2 px tall; putting this bezel
 ## on them would erase the distinction between a screen-space instrument and a
 ## minimal world-space warning.
@@ -1664,13 +1619,11 @@ func _draw_stamina(s: Vector2) -> void:
 			Pal.px(1.0, s.y), track.size.y), Pal.VOID)
 
 
-## The y each bar in the "you" pole starts at, so the four of them cannot drift.
+## The y each row in the "you" pole starts at, so the stack cannot drift.
 ##
-## It used to be spelled out per bar -- health's height plus stamina's gap plus
-## stamina's height plus heat's gap, written twice -- and inserting the magic bar
-## between stamina and heat meant editing an expression in a function that has
-## nothing to do with magic. One walk down the stack instead: add a row here and
-## everything below it moves.
+## It used to be spelled out per row, and inserting the magic bar meant editing
+## an expression in a function that has nothing to do with magic. One walk down
+## the stack instead: add a row here and everything below it moves.
 ##
 ## **THIS IS THE ONLY EXPRESSION FOR THE STACK, and that is the whole of the fix
 ## for a defect that shipped twice.** `_draw_draughts` used to keep a second,
@@ -1678,15 +1631,10 @@ func _draw_stamina(s: Vector2) -> void:
 ## `HEALTH_H` and the row landed exactly on the stamina bar; it was repaired by
 ## fixing the sum rather than by deleting it, and when the magic bar was inserted
 ## HERE the second copy was not updated -- so the draught row went back to being
-## drawn on top of the magic bar in the garrison and four pixels into the heat bar
-## underground. Every check in `alchemy_loop.gd` passed both times, because none of
-## them can see a rectangle.
+## drawn on top of the magic bar. Every check in `alchemy_loop.gd` passed both
+## times, because none of them can see a rectangle.
 ##
-## Rows: 0 health, 1 stamina, 2 magic, 3 heat, 4 draughts. In the garrison heat is
-## not drawn, so the draught row asks for row **3** -- its slot -- rather than
-## carrying a second arithmetic branch of its own. That is the same defect in
-## miniature and it is why the garrison case is a different ARGUMENT here and not
-## a different SUM somewhere else.
+## Rows: 0 health, 1 stamina, 2 magic, 3 draughts.
 func _pole_top(s: Vector2, row: int) -> float:
 	var y := (Pal.HEALTH_ORIGIN * s).y + Pal.px(Pal.HEALTH_H, s.y)
 	if row >= 1:
@@ -1694,14 +1642,12 @@ func _pole_top(s: Vector2, row: int) -> float:
 	if row >= 2:
 		y += Pal.px(Pal.STAMINA_H, s.y) + Pal.px(Pal.MAGIC_GAP, s.y)
 	if row >= 3:
-		y += Pal.px(Pal.MAGIC_H, s.y) + Pal.px(Pal.HEAT_GAP, s.y)
-	if row >= 4:
-		y += Pal.px(Pal.HEAT_H, s.y) + Pal.px(Pal.DRAUGHT_GAP, s.y)
+		y += Pal.px(Pal.MAGIC_H, s.y) + Pal.px(Pal.DRAUGHT_GAP, s.y)
 	return y
 
 
 # --- Magic ------------------------------------------------------------------
-## Third in the "you" stack, under stamina and over heat. **The cost of the
+## Third in the "you" stack, under stamina. **The cost of the
 ## charged spin, and the only bar on this HUD that does not come back on its own.**
 ##
 ## It is the same instrument as stamina wearing a different colour, deliberately:
@@ -1740,8 +1686,8 @@ func _draw_magic(s: Vector2) -> void:
 
 	# Boundaries at each spin still in the bar, so it reads in SPINS rather than
 	# in percent -- the only unit it is ever spent in. Exactly the argument the
-	# stamina bar's roll ticks make, and the reason both bars are ticked and the
-	# heat bar is not: here the fill and the ticks measure the same quantity.
+	# stamina bar's roll ticks make: here the fill and the ticks measure the same
+	# quantity.
 	var per := float(K.MAGIC_SPIN) / float(maxi(_max_magic, 1))
 	var i := 1
 	while per > 0.0 and per * float(i) < 1.0:
@@ -1749,83 +1695,6 @@ func _draw_magic(s: Vector2) -> void:
 			- Pal.px(1.0, s.y) * 0.5, track.position.y,
 			Pal.px(1.0, s.y), track.size.y), Pal.VOID)
 		i += 1
-
-
-# --- Heat -------------------------------------------------------------------
-## Third in the "you" stack, under stamina. Two facts, one instrument:
-##
-##   the FILL is time  -- how much of the window is left before you drop a tier
-##   the NUMBER is money -- what loot swept right now is worth
-##
-## They are deliberately adjacent, because the decision the bar exists to
-## provoke is a trade between them: the multiplier is only worth chasing for as
-## long as the fill lasts, and the fill gets SHORTER the higher the multiplier
-## goes. A player who understands nothing else about heat can still read "big
-## number, emptying fast" and draw the right conclusion.
-##
-## Dungeon only. In the garrison there is nothing to chain and the bar would be
-## a third empty meter in a corner that has nothing to say.
-
-func _draw_heat(s: Vector2) -> void:
-	if Run == null or not Run.in_dungeon:
-		return
-
-	var origin := Pal.HEALTH_ORIGIN * s
-	var top := _pole_top(s, 3)
-	var w := Pal.HEALTH_W * s.x * Pal.HEAT_RATIO
-	var h := Pal.px(Pal.HEAT_H, s.y)
-	var rect := Rect2(origin.x, top, w, h)
-
-	# The track is drawn even at zero, so the bar is a thing the player has seen
-	# before the first time it matters. An instrument that only appears once you
-	# are already doing well teaches nobody.
-	var track := _draw_player_meter(s, &"heat", rect, Color(Pal.ASH, 0.6))
-
-	var col := _heat_color()
-	if Heat.kills > 0:
-		_draw_meter_segment(s, track, 0.0, Heat.window01(), col)
-
-	# NO TIER TICKS, deliberately, and this was tried the other way first. The
-	# health and stamina bars are both ticked, so ticking this one looked like
-	# consistency -- but on those two the fill and the ticks measure the SAME
-	# quantity, and here they would not. The fill is time; the tier is not. Four
-	# ticked segments under a nearly-full bar read as "4 of 4 tiers" at Warm,
-	# which is the exact opposite of true, and the capture at h_01_tier1 showed
-	# it doing precisely that. Tier is carried by the colour and by the number
-	# beside it; the bar means one thing only.
-
-	# The multiplier, right of the bar. Drawn at every tier including x1.0: the
-	# number is the whole point of the meter, and hiding it until tier 1 means
-	# the player meets it for the first time in the middle of a fight.
-	var scale := _text(10.0)
-	# String.num rather than "%.2f": it drops trailing zeros, so the ramp reads
-	# X1 / X1.25 / X1.6 / X2.2 instead of a column of dead decimals.
-	var label := "x" + String.num(Heat.multiplier(), 2)
-	var lw := CanvasText.width(label, scale)
-	var lx := origin.x + w + Pal.px(22.0, s.y)
-	var ly := top + (h - CanvasText.height(scale)) * 0.5
-	_note(&"heat_mult", &"pole",
-		Rect2(lx - lw * 0.5, ly, lw, CanvasText.height(scale)))
-	CanvasText.draw_centred(_canvas, label, Vector2(lx, ly), scale, col)
-
-
-## RUST while a break is flashing, then the tier ramp: dim when cold, MOTH at
-## Warm, GOLD from Hot up, breathing toward BONE at Blazing. GOLD is the money
-## colour everywhere else on this HUD, and heat is money, so the bar arriving at
-## gold is the game saying the same thing in the same voice.
-func _heat_color() -> Color:
-	if _heat_break_t >= 0.0:
-		return Pal.RUST
-	match _heat_tier:
-		0:
-			return Pal.MOTH if _heat_kills > 0 else Color(Pal.ASH, 0.8)
-		1:
-			return Pal.MOTH
-		2:
-			return Pal.GOLD
-		_:
-			var b := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.001 * TAU * 1.5)
-			return Pal.GOLD.lerp(Pal.BONE, b * 0.55)
 
 
 # --- The compact equipment strip (§5.2, §5.2b) -------------------------------
@@ -2366,9 +2235,9 @@ func _draught_slots() -> Array[StringName]:
 
 ## The lasting draughts, as a fixed row of slots at the foot of the "you" pole.
 ##
-## It shares the stamina/heat column because it is the same KIND of fact — a
-## thing that is true right now and will not be shortly — and because the player
-## is already watching that column when they are deciding whether to drink.
+## It shares the vitals column because it is a state of the body — a thing that
+## is true right now and will not be shortly — and because the player is already
+## watching that column when they are deciding whether to drink.
 ##
 ## ## Three things about this row are decisions and not defaults
 ##
@@ -2376,11 +2245,8 @@ func _draught_slots() -> Array[StringName]:
 ## `if live.is_empty(): return`, so the row was invisible for the whole of every
 ## run until the first draught was drunk — and a player meets an instrument for
 ## the first time in the one moment they have no attention to spare for learning
-## it. `_draw_heat` already carries the rule that settles this, in these words:
-## *"the track is drawn even at zero, so the bar is a thing the player has seen
-## before the first time it matters. An instrument that only appears once you are
-## already doing well teaches nobody."* That argument was written for heat and
-## applied to heat alone. It is the same argument here.
+## it. An instrument that only appears once it matters is one the player has no
+## safe moment to learn, so the empty slots stay visible.
 ##
 ## **The slots are fixed by kind and never pack.** Live draughts used to be
 ## collected into a list and drawn leftmost-first, so a slot's POSITION carried no
@@ -2431,20 +2297,15 @@ func _draw_draughts(s: Vector2) -> void:
 	var x := Pal.HEALTH_ORIGIN.x * s.x
 	var w := Pal.HEALTH_W * s.x * Pal.DRAUGHT_RATIO
 	var h := Pal.px(Pal.DRAUGHT_H, s.y)
-	# Row 4 underground. In the garrison heat is not drawn, so the row asks for
-	# row **3** — heat's own slot — and that is an ARGUMENT rather than a second
-	# sum. This function used to keep its own hand-rolled walk down the stack; it
-	# left out `MAGIC_GAP + MAGIC_H` and drew this row straight through the magic
-	# bar in the garrison and four pixels into the heat bar underground. See
-	# `_pole_top`, which is now the only expression for the stack.
-	var underground: bool = Run != null and Run.in_dungeon
-	var y := _pole_top(s, 4 if underground else 3)
+	# Row 3 in both the dungeon and garrison. `_pole_top` is the only expression
+	# for the stack, so this row cannot drift into the magic bar.
+	var y := _pole_top(s, 3)
 
 	var line := Pal.px(1.0, s.y)
 	var gap := Pal.px(Pal.DRAUGHT_SLOT_GAP, s.y)
 	var slot_w := (w - gap * float(slots.size() - 1)) / float(slots.size())
-	# The whole row, hairlines included. The row and not the slots, because what
-	# has to clear the heat bar above and the safe margin below is the row.
+	# The whole row, hairlines included. The row and not the slots, because its
+	# outer edge is what has to clear the safe margin below.
 	_note(&"draughts", &"pole", Rect2(x, y, w, h).grow(line))
 
 	for i in slots.size():
@@ -2807,10 +2668,10 @@ func _draw_rim(s: Vector2, tier: int) -> void:
 ## rim's bottom inside edge. HUD_PLAN decision 26.
 ##
 ## **This is what the empty rim was missing.** A rim with nothing in it is a bare
-## rectangle in the corner for the whole first half of a run, and §13.2's rule —
-## the same one `_draw_heat` states — is that an instrument which only appears
-## once you are already doing well teaches nobody. The marks are there at zero
-## stacks, so the histogram above them is explained before the player has one.
+## rectangle in the corner for the whole first half of a run, and §13.2's rule is
+## that an instrument which only appears once you are already doing well teaches
+## nobody. The marks are there at zero stacks, so the histogram above them is
+## explained before the player has one.
 ##
 ## The first `Run.CASE_SLOTS` are FULL height and the rest are half: the case is
 ## the part you keep when you die, so "what does the case save" and "how full am

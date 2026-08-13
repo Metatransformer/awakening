@@ -4,7 +4,7 @@ extends RefCounted
 ##
 ## Point it at GARRISON. It never changes scene on purpose -- `Run.enter()`
 ## opens a run from wherever you are and the two things this card is about (the
-## bag's refusal, and the courtyard) both need the garrison's twelve props alive
+## bag's refusal, and the courtyard) both need the garrison's eleven props alive
 ## in the same instance the camera is looking at. The gate's own hold is proven
 ## by `run_end.gd` and does not need proving twice.
 ##
@@ -15,7 +15,7 @@ extends RefCounted
 ##
 ## What it claims, in the order it proves them:
 ##
-##   A  The table is twelve rows, twelve props, and a `Catalogue` whose verb is
+##   A  The table is eleven rows, eleven props, and a `Catalogue` whose verb is
 ##      RECORD and whose every line is a hold.
 ##   B  A relic leaves the floor into the BAG, and the extraction fee goes UP
 ##      because it is in there. The vendor will not touch it.
@@ -24,8 +24,8 @@ extends RefCounted
 ##   D  Dying does not destroy it. The room can place it again.
 ##   E  Extraction is where it stops being losable.
 ##   F  The Lanternkeeper's counter offers it, on the SAME `TradeScreen`, and
-##      says where the eleven you have not found are.
-##      **Every one of the twelve is reachable with the D-pad** -- one press of
+##      says where the ten you have not found are.
+##      **Every one of the eleven is reachable with the D-pad** -- one press of
 ##      RIGHT is one line. G8 counts them, and it is the check that found the
 ##      board stepping two at a time (see `TradeScreen._input`).
 ##   G  A donation is a HOLD, driven by a thumb: the cursor is WALKED onto the
@@ -35,12 +35,11 @@ extends RefCounted
 ##   H  The unlock BITES: the smith's ceiling moves a rung, and the fee moves
 ##      25% -> 20%.
 ##   I  The same corner of the yard, the same camera, dark and then lit.
-##   K  **The two Verses pay out something playable** (`docs/ITEMS.md` §8, D5).
-##      Before the donation the ring will not step onto either one; after it,
-##      both are stops the D-pad reaches, and each does what GDD §6.2 says --
-##      Sustain holds the chain through a break, Ballast burns the cheapest
-##      stack for a soak window. Both halves are photographed, because a ring
-##      that showed everything always would pass a positive-only check.
+##   K  **The Ballast-Verse pays out something playable** (`docs/ITEMS.md`).
+##      Before the donation the ring will not step onto it; after it, Ballast is
+##      a stop the D-pad reaches and burns the cheapest stack for a soak window.
+##      Both halves are photographed, because a ring that showed everything
+##      always would pass a positive-only check.
 ##
 ## I is the one that matters, and it is the only claim here that a check cannot
 ## make for you. `docs/SCOPE.md` §4.1 asks "did the garrison changing register,
@@ -129,8 +128,8 @@ func _ck(label: String, ok: bool) -> void:
 # --- A. The table -----------------------------------------------------------
 
 func _table() -> void:
-	_ck("A0 twelve relics, no thirteenth", RelicDb.RELICS.size() == 12)
-	_ck("A1 twelve props to light", RelicDb.props().size() == 12)
+	_ck("A0 eleven relics, no twelfth", RelicDb.RELICS.size() == 11)
+	_ck("A1 eleven props to light", RelicDb.props().size() == 11)
 
 	# The unique ids, the unique props, the bag's def for each one AND -- the part
 	# no director had -- the two tables that PLACE these rows. `RelicDb.validate()`
@@ -145,19 +144,17 @@ func _table() -> void:
 	_fails += problems.size()
 	_ck("A2 the manifest and the tables that place it agree (%d problems)"
 		% problems.size(), problems.is_empty())
-	# The two Verses exist and are two of the twelve (GDD §6.2 rows 6 and 7).
-	# Named outright rather than left to the count above: the count was twelve on
-	# the day the jig and the gear were still in it.
-	for id: StringName in [&"sustain_verse", &"ballast_verse"]:
-		_ck("A3 %s is one of the twelve" % id, RelicDb.is_relic(id))
-	_ck("A4 and the two rows they were paid for are gone",
+	# Ballast is the one remaining Verse.
+	_ck("A3 Ballast-Verse is one of the eleven",
+		RelicDb.is_relic(&"ballast_verse"))
+	_ck("A4 and the two superseded rows are gone",
 		not RelicDb.is_relic(&"fletchers_jig")
 			and not RelicDb.is_relic(&"waterwheel_gear"))
 
 	_ck("A5 she RECORDS, in her own word (%s)" % RelicDb.craft_verb(),
 		RelicDb.craft_verb() == "RECORD")
 	var lines := RelicDb.lines()
-	_ck("A6 the board is all twelve, found or not", lines.size() == 12)
+	_ck("A6 the board is all eleven, found or not", lines.size() == 11)
 	var priced := 0
 	var with_parts := 0
 	var tapped := 0
@@ -171,12 +168,12 @@ func _table() -> void:
 		if not RelicDb.crafts(line):
 			tapped += 1
 	_ck("A7 every line is a hold (%d taps)" % tapped, tapped == 0)
-	# GDD §6.4: a relic arrives broken and gold is what fixes it. Eleven priced
+	# GDD §6.4: a relic arrives broken and gold is what fixes it. Ten priced
 	# and the first one free -- a tutorial you cannot afford is not a tutorial.
 	# This beat used to assert `priced == 0` and it was right to, until §6.4 was
 	# built; it is written the other way round now so the next person to zero the
 	# column has to argue with the doc rather than with a passing run.
-	_ck("A8 eleven lines carry a repair price (%d priced)" % priced, priced == 11)
+	_ck("A8 ten lines carry a repair price (%d priced)" % priced, priced == 10)
 	_ck("A9 and the first repair is free",
 		RelicDb.repair_cost(FIRST) == 0 and RelicDb.repair_cost(&"riven_chord") > 0)
 	# The price BITES: a relic in your hand you cannot pay for is refused, and the
@@ -198,8 +195,8 @@ func _table() -> void:
 	Game.gold = purse
 	# A Verse is READ, not repaired, and the bag says so before either happens.
 	_ck("A12 a Verse is unread, not broken (%s / %s)"
-		% [RelicDb.arrival_name(&"sustain_verse"), RelicDb.arrival_name(FIRST)],
-		RelicDb.arrival_name(&"sustain_verse") == "The Unread Sustain-Verse"
+		% [RelicDb.arrival_name(&"ballast_verse"), RelicDb.arrival_name(FIRST)],
+		RelicDb.arrival_name(&"ballast_verse") == "The Unread Ballast-Verse"
 			and RelicDb.arrival_name(FIRST) == "Broken Tally-Ledger of Fair Weights")
 	_ck("A13 and the bag points at the home counter (%s)"
 		% ItemDb.get_def(FIRST).blurb,
@@ -209,12 +206,12 @@ func _table() -> void:
 	_ck("A14 no line prices a component", with_parts == 0)
 
 
-# --- K, first half. The ring without the Verses -------------------------------
+# --- K, first half. The ring without Ballast ----------------------------------
 
 ## The NEGATIVE case, and it is the half of this card that is easy to skip.
 ##
 ## `docs/ITEMS.md` §8 D5 was two rows and two ring stops that did not exist, and
-## the obvious way to close it is to add them and photograph them working. That
+## the obvious way to close it is to add it and photograph it working. That
 ## proves nothing on its own: a ring that carried every stop unconditionally
 ## would take exactly the same picture. So this runs FIRST, before anything has
 ## been recorded, and presses the D-pad the way a player does — `rig.draw_weapon`
@@ -224,7 +221,7 @@ func _table() -> void:
 ## to go. With only the sword owned the walk is one entry long and
 ## `cycle_armament` early-returns, so a refusal would prove the early return
 ## rather than the ownership gate -- and the six-stop walk after the donation
-## would be a four-stop walk for a reason that has nothing to do with the Verses.
+## would be a short walk for a reason that has nothing to do with the Verse.
 func _verse_dark(rig) -> void:
 	for id: StringName in [&"bow", &"hookshot", &"burst"]:
 		Game.grant(id)
@@ -232,31 +229,28 @@ func _verse_dark(rig) -> void:
 	Game.add_charges(6)
 	await rig.wait_frames(4)
 
-	_ck("K0 neither Verse has been read", not RelicDb.donated(&"sustain_verse")
-		and not RelicDb.donated(&"ballast_verse"))
-	_ck("K1 so the game says you do not own the workings",
-		not Game.armament_owned(&"sustain") and not Game.armament_owned(&"ballast"))
-	# Both stops are IN the pool -- they are two of the manifest's six
+	_ck("K0 the Ballast-Verse has not been read",
+		not RelicDb.donated(&"ballast_verse"))
+	_ck("K1 so the game says you do not own Ballast",
+		not Game.armament_owned(&"ballast"))
+	# Ballast is IN the pool -- it is one of the manifest's five
 	# (`docs/SCOPE.md` §1) -- and the pool is not what decides. This beat is here
 	# because "it is not on the ring" and "it is not in RIGHT_POOL" are two
 	# different claims and only the first one is the player's.
-	_ck("K2 both are among the ring's six stops (%d)" % Game.RIGHT_POOL.size(),
-		Game.RIGHT_POOL.size() == 6 and Game.RIGHT_POOL.has(&"sustain")
-			and Game.RIGHT_POOL.has(&"ballast"))
+	_ck("K2 Ballast is among the ring's five stops (%d)" % Game.RIGHT_POOL.size(),
+		Game.RIGHT_POOL.size() == 5 and Game.RIGHT_POOL.has(&"ballast"))
 
 	var stops := await _walk_ring(rig, "K3 before", out.path_join("r_30_ring_before"))
 	_ck("K3 the ring is sword/bow/hookshot/burst and stops there (%s)" % [stops],
-		not stops.has(&"sustain") and not stops.has(&"ballast"))
+		stops.size() == 4 and not stops.has(&"ballast"))
 	# Assigned before asserting, never `not await f()` inside the argument list:
 	# an `await` buried in a call's arguments is the kind of expression that
 	# parses today and resumes somewhere surprising the day the callee changes.
-	var reached_sustain: bool = await rig.draw_weapon(&"sustain", 10)
-	_ck("K4 D-pad → never lands on Sustain, however long you press it",
-		not reached_sustain)
 	var reached_ballast: bool = await rig.draw_weapon(&"ballast", 10)
-	_ck("K5 nor on Ballast", not reached_ballast)
+	_ck("K4 D-pad → never lands on Ballast, however long you press it",
+		not reached_ballast)
 	# The frame the two checks above are about: the hand after ten presses of →,
-	# which is a hand holding something that is not a Verse.
+	# which is a hand holding something that is not Ballast.
 	await rig.wait_frames(6)
 	await rig.capture(out.path_join("r_31_ring_refused.png"))
 	await rig.draw_weapon(&"sword", 10)
@@ -285,8 +279,9 @@ func _pickup(rig) -> void:
 	# taken, and every later line that wants "where it was" wants a Vector3 and
 	# not a node that may have popped.
 	var spot := mote.global_position
-	_ck("B3 it is cold -- there is no such thing as a hot relic",
-		is_equal_approx(mote.heat_mult, 1.0))
+	var relic_def := ItemDb.get_def(FIRST)
+	_ck("B3 it carries the one flat relic toll",
+		relic_def != null and relic_def.value == ItemDb.RELIC_TOLL)
 	await rig.wait_frames(14)
 	await rig.capture(out.path_join("r_00_onfloor.png"))
 	_ck("B3a it is still lying there, out of reach", is_instance_valid(mote))
@@ -420,8 +415,8 @@ func _extract(rig) -> void:
 func _dark(rig) -> void:
 	var garrison := rig.scene() as Garrison
 	_ck("F0 the Lanternkeeper is in the garrison", garrison != null and garrison.keeper != null)
-	_ck("F1 the courtyard has twelve dark props",
-		garrison != null and garrison.lights.size() == 12)
+	_ck("F1 the courtyard has eleven dark props",
+		garrison != null and garrison.lights.size() == 11)
 	if garrison == null or garrison.keeper == null:
 		return
 	var watched := garrison.light_of(WATCH)
@@ -430,7 +425,7 @@ func _dark(rig) -> void:
 	for l in garrison.lights:
 		if not l.lit():
 			dark += 1
-	_ck("F3 all twelve start dark (%d)" % dark, dark == 12)
+	_ck("F3 all eleven start dark (%d)" % dark, dark == 11)
 
 	_game_cam = rig.scene().get_node_or_null(^"GameCamera") as Camera3D
 	_cam = Camera3D.new()
@@ -509,7 +504,7 @@ func _counter(rig) -> void:
 	_ck("G2 it is the SAME TradeScreen the smith uses", screen is TradeScreen)
 	_ck("G3 pointed at her catalogue", screen.catalogue == RelicDb)
 	_ck("G4 the board is the whole list -- it IS the quest log (%d)"
-		% screen._rows.size(), screen._rows.size() == 12)
+		% screen._rows.size(), screen._rows.size() == 11)
 
 	var have := _row(screen, FIRST)
 	var havent := _row(screen, &"riven_chord")
@@ -520,7 +515,7 @@ func _counter(rig) -> void:
 	var why := RelicDb.refusal(havent["line"]) if not havent.is_empty() else ""
 	_ck("G7 and the refusal says WHERE, not NOT ENOUGH GOLD (%s)" % why,
 		why.begins_with("NOT RECOVERED") and why.contains("LONG DESCENT"))
-	# One press of RIGHT is ONE line, and twelve of them visit twelve.
+	# One press of RIGHT is ONE line, and eleven of them visit eleven.
 	#
 	# G4 above says this board IS the quest log. A quest log whose rows cannot be
 	# reached is not one, and that is what this counted: RIGHT stepped **two**
@@ -529,18 +524,17 @@ func _counter(rig) -> void:
 	# be selected cannot be donated. `TradeScreen._input` is the fix and carries
 	# the measurement; this is the check that would notice it coming back.
 	var seen := {}
+	var one_each := true
 	for _i in screen.line_count():
+		var before: int = screen._cursor
 		seen[screen._cursor] = true
 		await rig.tap(["ui_right"])
 		await rig.wait_frames(2)
-	# What this MEASURES is twelve presses visiting twelve distinct lines, which
-	# is the claim that matters -- every relic is selectable, so every relic is
-	# donatable. It does not, strictly, pin the step to one: a step of 5, 7 or 11
-	# is also coprime with twelve and would also visit all of them. Nothing here
-	# can produce those, and saying "RIGHT steps one line" would be the same
-	# over-claim this whole card was about.
-	_ck("G8 twelve presses of RIGHT visit twelve distinct lines (%d of %d)"
-		% [seen.size(), screen.line_count()], seen.size() == screen.line_count())
+		if screen._cursor != (before + 1) % screen.line_count():
+			one_each = false
+	_ck("G8 eleven presses of RIGHT visit every line exactly one step at a time "
+		+ "(%d of %d)" % [seen.size(), screen.line_count()],
+		seen.size() == screen.line_count() and one_each)
 
 	# Pressed, so the footer is in the frame. `_refuse` is set by the press.
 	# Walked to rather than assigned -- see `_walk_to`. A cursor the board's own
@@ -769,13 +763,13 @@ func _bite(rig) -> void:
 	await rig.wait_frames(6)
 
 
-# --- K, second half. The two Verses pay out ------------------------------------
+# --- K, second half. The Ballast-Verse pays out -------------------------------
 
-## Read both Verses over the counter, then use what they bought.
+## Read the Ballast-Verse over the counter, then use what it bought.
 ##
 ## `docs/ITEMS.md` §8 D5 in one beat: the ring gains two stops it did not have,
-## and each of them does the thing GDD §6.2 names. Every claim below is read off
-## the same accessors the game reads -- `Game.armament_owned`, `Heat.tier`,
+## and it does the thing the item contract names. Every claim below is read off
+## the same accessors the game reads -- `Game.armament_owned`,
 ## `Game.armour_soak()`, `Run.bag` -- and the presses go through the D-pad and
 ## the shoulder button rather than through the functions underneath them, because
 ## the defect being closed was precisely that the functions existed and no button
@@ -785,89 +779,21 @@ func _verse_lit(rig) -> void:
 	# A stock of charges, because these two spend the same pool Burst does and
 	# the run between here and `_verse_dark` may have taken them.
 	Game.add_charges(6)
-	for id: StringName in [&"sustain_verse", &"ballast_verse"]:
-		Game.set_flag(RelicDb.flag_held(id))
+	Game.set_flag(RelicDb.flag_held(&"ballast_verse"))
 	var read := 0
 	for line in RelicDb.lines():
-		if line["id"] == &"sustain_verse" or line["id"] == &"ballast_verse":
+		if line["id"] == &"ballast_verse":
 			if RelicDb.buy(line):
 				read += 1
-	_ck("K6 both Verses were read at the counter (%d)" % read, read == 2)
-	_ck("K7 the alchemist taught the workings",
-		RelicDb.knows_working(&"sustain") and RelicDb.knows_working(&"ballast"))
-	_ck("K8 so the game now says you own them",
-		Game.armament_owned(&"sustain") and Game.armament_owned(&"ballast"))
+	_ck("K6 the Ballast-Verse was read at the counter (%d)" % read, read == 1)
+	_ck("K7 the alchemist taught Ballast", RelicDb.knows_working(&"ballast"))
+	_ck("K8 so the game now says you own it", Game.armament_owned(&"ballast"))
 
 	var stops := await _walk_ring(rig, "K9 after", out.path_join("r_35_ring_after"))
-	_ck("K9 the ring is six stops now, with both Verses on it (%s)" % [stops],
-		stops.size() == 6 and stops.has(&"sustain") and stops.has(&"ballast"))
+	_ck("K9 the ring is five stops now, with Ballast on it (%s)" % [stops],
+		stops.size() == 5 and stops.has(&"ballast"))
 
-	await _sustain(rig)
 	await _ballast(rig)
-
-
-## GDD §6.2 row 6: *the Heat chain holds through one break.*
-##
-## Photographed at a real tier, with the control shot beside it -- the second
-## break, with the ward already spent, has to actually cost the chain or the
-## first frame is a picture of a bar that never drops.
-func _sustain(rig) -> void:
-	Run.enter(31340)
-	Game.heal(99)
-	# Through the Bus, not through `Heat._advance`: the door a kill comes in by is
-	# part of what is being proved, and `Heat` refuses to advance outside a run.
-	for _i in 5:
-		Bus.enemy_died.emit(null, Vector3.ZERO)
-	await rig.wait_frames(4)
-	print("RELIC heat kills=%d tier=%d window=%.2f" % [
-		Heat.kills, Heat.tier, Heat.window])
-	_ck("K10 the chain is lit (%d kills, tier %d)" % [Heat.kills, Heat.tier],
-		Heat.tier >= 2 and Heat.kills >= 5)
-	await rig.capture(out.path_join("r_40_heat_lit.png"))
-
-	var drawn: bool = await rig.draw_weapon(&"sustain", 10)
-	_ck("K11 D-pad → now reaches the Sustain-Verse", drawn)
-	await rig.wait_frames(6)
-	# The HUD cell, which is the whole of "it is on the ring and selectable":
-	# `ArmamentDb.letter()` draws SU and `hand_count()` puts the charge tally
-	# under it, exactly as it does for Burst.
-	await rig.capture(out.path_join("r_41_sustain_hand.png"))
-
-	var charges_before := Game.charges
-	var tier_before := Heat.tier
-	# Pressed. The shoulder button, on the hero, with nothing else driving it.
-	await rig.tap(["attack"])
-	await rig.wait_frames(8)
-	print("RELIC sustain charges %d -> %d armed=%s" % [
-		charges_before, Game.charges, Heat.sustained])
-	_ck("K12 casting it spent a charge (%d -> %d)" % [charges_before, Game.charges],
-		Game.charges == charges_before - 1)
-	_ck("K13 and the chain is warded", Heat.sustained)
-	await rig.capture(out.path_join("r_42_sustain_armed.png"))
-
-	# Topped up first, so the window is not about to run out under the blow and
-	# make this beat a race between two doors into the same break.
-	Bus.enemy_died.emit(null, Vector3.ZERO)
-	await rig.wait_frames(2)
-	var kills_before := Heat.kills
-	Game.damage(K.QUARTER)
-	await rig.wait_frames(6)
-	print("RELIC struck: tier %d -> %d, kills %d -> %d, armed=%s" % [
-		tier_before, Heat.tier, kills_before, Heat.kills, Heat.sustained])
-	_ck("K14 the blow landed and the chain HELD (tier %d, %d kills)"
-		% [Heat.tier, Heat.kills],
-		Heat.tier == tier_before and Heat.kills == kills_before)
-	_ck("K15 and the ward is spent -- one break, not a stance", not Heat.sustained)
-	await rig.capture(out.path_join("r_43_sustain_held.png"))
-
-	# The control. Same blow, no ward: if this one does not cost the chain, the
-	# frame above is a picture of a bar that never drops.
-	Game.damage(K.QUARTER)
-	await rig.wait_frames(6)
-	print("RELIC struck again: tier %d kills %d" % [Heat.tier, Heat.kills])
-	_ck("K16 the NEXT break costs the chain (tier %d, %d kills)"
-		% [Heat.tier, Heat.kills], Heat.tier < tier_before)
-	await rig.capture(out.path_join("r_44_chain_broken.png"))
 
 
 ## GDD §6.2 row 7: *burn the cheapest stack in the bag for a soak window.*
@@ -877,6 +803,7 @@ func _sustain(rig) -> void:
 ## is a button nobody presses twice -- and a blow has to visibly cost less while
 ## the window is up and full price once it is not.
 func _ballast(rig) -> void:
+	Run.enter(31340)
 	Game.heal(99)
 	Run.collect(&"bone_shard", 4)
 	Run.collect(&"deep_amber", 3)
@@ -985,13 +912,12 @@ func _lit(rig) -> void:
 	var garrison := rig.scene() as Garrison
 	if garrison == null:
 		return
-	# FOUR, not two: the Tally-Ledger and the Rope-Drum from `_record`/`_bite`,
-	# plus the two Verses `_verse_lit` reads over the same counter. This beat
-	# asserted two until the K beats landed, and the count is the point of it --
+	# THREE: the Tally-Ledger and the Rope-Drum from `_record`/`_bite`, plus the
+	# Ballast-Verse `_verse_lit` reads over the same counter. The count is the point --
 	# what it is checking is that a donation lights ONE prop and not the yard, so
 	# it has to move with the donations rather than be relaxed into a `>=`.
-	const DONATED_BY_NOW := 4
-	_ck("J0 four are recorded (%d)" % RelicDb.donated_count(),
+	const DONATED_BY_NOW := 3
+	_ck("J0 three are recorded (%d)" % RelicDb.donated_count(),
 		RelicDb.donated_count() == DONATED_BY_NOW)
 	var watched := garrison.light_of(WATCH)
 	_ck("J1 the Tally-Ledger's lamp is lit", watched != null and watched.lit())
@@ -1001,7 +927,7 @@ func _lit(rig) -> void:
 	for l in garrison.lights:
 		if l.lit():
 			lit_count += 1
-	_ck("J3 four of twelve, and only four (%d)" % lit_count,
+	_ck("J3 three of eleven, and only three (%d)" % lit_count,
 		lit_count == DONATED_BY_NOW)
 
 	# Wait the flare out, so the AFTER frame is the resting brightness rather
@@ -1028,7 +954,7 @@ func _lit(rig) -> void:
 	await rig.wait_frames(4)
 	await rig.capture(out.path_join("r_12_wide_lit.png"))
 
-	# All twelve, so somebody can see what the last frame of the game looks like
+	# All eleven, so somebody can see what the last frame of the game looks like
 	# next to the first one. Forced with `sync()` rather than through the counter:
 	# the counter is proven above, and this frame is about the CONTRAST.
 	for row in RelicDb.RELICS:
@@ -1086,10 +1012,9 @@ func _hero(rig) -> Hero:
 ## stop, and hand back the ids it actually landed on.
 ##
 ## The FRAMES are the point and the returned array is the caption. A ring is a
-## thing you press your way round, so "Sustain is on it" is a sequence of HUD
-## cells and not a single capture -- one photograph of a cell reading SU would be
-## a photograph of a hand, which is what `Game.loadout` could have been made to
-## say without a ring stop existing at all.
+## thing you press your way round, so "Ballast is on it" is a sequence of HUD
+## cells and not a single capture -- one photograph of a hand would not prove a
+## ring stop exists at all.
 ##
 ## Stops when it comes back to something it has already seen, so the walk's
 ## LENGTH is the ring's length rather than a number this function chose.

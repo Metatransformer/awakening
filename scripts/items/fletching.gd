@@ -53,11 +53,8 @@ const BATCH := 5
 ## Arrows one batch yields right now.
 ##
 ## **Nothing modifies this any more.** It used to go through
-## `RelicDb.fletch_yield()`, which existed to serve the Fletcher's Jig -- a relic
-## GDD §6.2 deleted to pay for the Sustain-Verse, and which stayed in
-## `relic_db.gd` for three milestones after the doc dropped it (`docs/ITEMS.md`
-## §8, D1). The accessor went with the row rather than being left pointing at an
-## id nothing can donate.
+## `RelicDb.fletch_yield()` for the deleted Fletcher's Jig. The accessor went
+## with the row rather than being left pointing at an id nothing can donate.
 ##
 ## Public because the forge prints the yield beside the row: what the recipe
 ## PAYS OUT is part of the price, and a screen that says 5 over a bench that cuts

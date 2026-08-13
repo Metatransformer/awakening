@@ -282,14 +282,6 @@ func _kill_a_pack(rig, hero: Node3D) -> void:
 			break
 	await rig.wait_seconds(1.2)
 
-	# **Cold from here on, or there is no fixture.** Four kills leaves the chain
-	# lit, and `Heat.magnet_range()` at that tier is 2.5-4.5 m -- further than
-	# the hero stands to READ a mote. Every drop below would be dragged in and
-	# swept before the first capture, and the beats would photograph an empty
-	# floor while reporting a layout failure. This is the fixture asking for a
-	# cold floor and not a claim about heat; `heat_flow.gd` owns the magnet.
-	Heat.reset()
-	await rig.wait_frames(4)
 	await _clear_the_corpses(rig)
 
 	var motes := _motes(rig)
@@ -467,7 +459,6 @@ func _behind_a_wall(rig, hero: Node3D) -> void:
 func _pile_up(rig, hero: Node3D, at: Vector3) -> void:
 	for m in _motes(rig):
 		(m as Node).queue_free()
-	Heat.reset()  # See `_kill_a_pack` -- a lit chain eats the fixture.
 	await rig.wait_frames(6)
 
 	if at == Vector3.ZERO:

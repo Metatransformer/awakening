@@ -1275,15 +1275,9 @@ func _drop_loot() -> void:
 		Game.grant(item)
 	var relic: StringName = drop.get("relic", &"")
 	if relic != &"":
-		# Through `RelicPickup`, not `LootMote.drop`, and the difference is not
-		# cosmetic: `LootMote.drop` stamps every mote with `Heat.multiplier()`,
-		# so a relic dropped straight off the corpse banked the run's heat bonus
-		# while the deep chest's and the vault's -- which go through
-		# `RelicPickup.place` and are forced to `heat_mult = 1.0` -- did not. Three
-		# relics on one floor, one of them paying differently, off a code path
-		# nobody would think to compare. `place` also refuses to mint a second
-		# copy of a relic already in the bag or in the ledger, which is the same
-		# guard the other two placements already had.
+		# Through `RelicPickup`, which refuses to mint a second copy of a relic
+		# already in the bag or in the ledger -- the same guard the deep chest and
+		# vault placements already have.
 		#
 		# Parented to `current_scene` and not to this body, exactly as
 		# `Enemy._drop_loot` is: the corpse sinks into the floor and frees itself,

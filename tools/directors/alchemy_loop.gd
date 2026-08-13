@@ -63,7 +63,7 @@ func run(rig) -> void:
 		print("ALCHEMY FAIL -- %d check(s) failed" % _fails)
 
 
-## The alchemist's board is now GATED on three of the twelve relics (GDD §6.2):
+## The alchemist's board is gated on three of the eleven relics:
 ## the Cracked Still-Head teaches Ironhide, the Cinder-Retort teaches Emberblood,
 ## and the Glass-Kiln Core lifts the bottle ceiling from two to `K.BOTTLE_MAX`.
 ## Before M3 all three were free, so every beat from B2 down was written against
@@ -497,14 +497,9 @@ func _underground(rig) -> void:
 	if not Run.in_dungeon:
 		return
 
-	# The column with EVERY bar in it. Underground the heat meter exists and in
-	# the garrison it does not, so the draughts sit one slot lower than they did
-	# upstairs -- and this is the frame that has to be looked at, because
-	# drinking happens down here and a stack that only fits upstairs fits
-	# nowhere. There is no assertion for it. A rectangle in the wrong place is
-	# not a thing a check can see; that is the whole reason the first version of
-	# this HUD row was drawn on top of the stamina bar with all sixty checks
-	# green.
+	# The complete health/stamina/magic/draught column underground. This is the
+	# frame that has to be looked at because drinking happens down here; a row
+	# that overlaps magic is not a thing the economy checks below can see.
 	Game.start_draught(Game.DRAUGHT_EDGE_ID, K.DRAUGHT_TIME)
 	Game.start_draught(Game.DRAUGHT_PLATE_ID, K.DRAUGHT_TIME * 0.6)
 	await rig.wait_frames(12)
@@ -512,7 +507,6 @@ func _underground(rig) -> void:
 
 	var hero: Node3D = rig.get_nodes_in_group(&"player")[0]
 	Run.bag.clear()
-	Run.premium = 0
 	Bus.bag_changed.emit(Run.bag, 0)
 	Game.components.clear()
 	await rig.wait_frames(4)

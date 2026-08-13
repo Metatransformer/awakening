@@ -144,20 +144,20 @@ static func _build() -> void:
 	_add(ItemDef.gem(&"cut_gemstone", "Cut Gemstone", 95, R, 3,
 		Color(0.72, 0.46, 0.86), "Faceted before the Sundering. Nobody has cut one since."))
 
-	# --- The twelve relics ---------------------------------------------------
+	# --- The eleven relics ---------------------------------------------------
 	# Built from `RelicDb.RELICS`, never typed out again. `Run.collect` refuses an
 	# id this catalogue has never heard of, so WITHOUT a row here a relic cannot
 	# be picked up at all -- but everything else about one (where it is, what it
 	# unlocks, who it is handed to) belongs to `RelicDb`, and a second hand-written
-	# list here is a thirteenth relic waiting to happen.
+	# list here is a twelfth relic waiting to happen.
 	for row in RelicDb.RELICS:
 		_add(_relic(row))
 
-	# --- The twelve Echoes ---------------------------------------------------
+	# --- The five Echoes -----------------------------------------------------
 	# Built from `EchoDb.ECHOES`, never typed out again, for exactly the reason
 	# the relics are: `Run.collect` refuses an id this catalogue has never heard
 	# of, so WITHOUT a row here an Echo cannot be picked up at all -- and a second
-	# hand-written list here is a thirteenth Echo waiting to happen.
+	# hand-written list here is a sixth Echo waiting to happen.
 	for id in EchoDb.all():
 		_add(_echo(id))
 
@@ -172,20 +172,20 @@ static func _build() -> void:
 ##
 ## 200 against a good run's 250-450 gold of ingredients, so carrying the relic out
 ## adds about 50 gold to the toll -- a real line on the bill and nowhere near the
-## price of abandoning the run. **Uniform across all twelve on purpose.** A
+## price of abandoning the run. **Uniform across all eleven on purpose.** A
 ## per-relic toll would be a hidden ranking of which unique is worth the trip, and
-## there is no such ranking: the list is twelve things, not a ladder. [tune]
+## there is no such ranking: the list is eleven things, not a ladder. [tune]
 const RELIC_TOLL := 200
 
 
 ## One relic as a thing the bag can hold. Every column is the same for all
-## twelve, which is the point: a relic is not a better or worse relic.
+## eleven, which is the point: a relic is not a better or worse relic.
 ##
 ## `stack` is 1 -- a relic always costs a whole slot, and that slot is the
 ## sharpest form of the one question (docs/GDD.md §3).
 ##
 ## The tier is index 3 of `Pal.RARITY`, ARCANE, which the styleguide reserves for
-## legendary and rations at "twice a run at most". Twelve objects in the entire
+## legendary and rations at "twice a run at most". Eleven objects in the entire
 ## game is exactly what that ration was written for, and it is the one colour on
 ## the board no ingredient can ever wear -- so a violet mote on the floor means
 ## one thing and nothing else. `ItemDef.Rarity` names three tiers and this is the
@@ -212,7 +212,7 @@ static func _relic(row: Dictionary) -> ItemDef:
 	return d
 
 
-## One Echo as a thing the bag can hold. Every column is the same for all twelve,
+## One Echo as a thing the bag can hold. Every column is the same for all five,
 ## and every one of them is `docs/PUZZLES.md` §6 said as a number:
 ##
 ##   `value: 0`  — *it is worth 0 gold. It cannot be sold, so it does not raise
@@ -224,7 +224,7 @@ static func _relic(row: Dictionary) -> ItemDef:
 ##
 ## CYAN, and it is the one deliberate exception to `docs/STYLEGUIDE.md` §2's
 ## reservation of that hue for the way out -- because an Echo IS the way out
-## working better. Every one of the twelve bends how fast you go or how far you
+## working better. Every one of the five bends how fast you go or how far you
 ## get back, and a pale blue mote on a pedestal is not going to be mistaken for
 ## an extraction node standing three rooms away. If it ever is, the fix is the
 ## pedestal's own light, not a second saturated colour on the board.

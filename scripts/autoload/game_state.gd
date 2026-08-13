@@ -270,20 +270,20 @@ const HAND_LEFT := &"left"
 ## What each hand may hold, in cycle order. `&""` is the empty hand and is a
 ## legitimate choice: two-handing the sword and dropping the shield is a real
 ## decision, not a broken state.
-## **All six of the ring's stops** (`docs/CONTRACT.md` §4.1, `docs/SCOPE.md` §1 --
-## sword, bow, hookshot, Burst, Sustain, Ballast, and a seventh costs a sixth).
-## The three workings go in here and nowhere else: a working is a usable item, so
+## **All five of the ring's stops** (`docs/CONTRACT.md` §4.1, `docs/SCOPE.md` §1 --
+## sword, bow, hookshot, Burst, Ballast, and a sixth must replace one of them).
+## The two workings go in here and nowhere else: a working is a usable item, so
 ## what makes it castable is a row in this array, a row in `ArmamentDb`, and
 ## `armament_owned()` saying you own it. There is no casting layer and this line
 ## is the proof of it.
 ##
-## This array is the manifest's **ring stops: 6** row, spelled out. Six is where
-## counting stops being free, so a seventh entry here is not a feature, it is an
+## This array is the manifest's **ring stops: 5** row, spelled out. Five is where
+## counting stops being free, so a sixth entry here is not a feature, it is an
 ## amendment to `docs/SCOPE.md` -- and the argument it has to beat is CONTRACT
 ## §4.1's, which chose a ring over bindable slots precisely because a ring can be
 ## counted.
 const RIGHT_POOL: Array[StringName] = [&"sword", &"bow", &"hookshot",
-	&"burst", &"sustain", &"ballast"]
+	&"burst", &"ballast"]
 const LEFT_POOL: Array[StringName] = [&"shield", &"arrow", &""]
 
 var loadout: Array[Dictionary] = [
@@ -1113,11 +1113,10 @@ func spend_stamina(cost: float, partial: bool = false) -> bool:
 	return true
 
 
-## Hand stamina back outside the regen curve. A kill calls this (see Heat), and
-## it deliberately does NOT touch `_stamina_hold`: the winded pause is the tell
-## that you spent something, and clearing it on every kill would make a chain
-## read as "stamina is off now" rather than as a reward. The refund lands on top
-## of whatever the regen was already going to do.
+## Hand stamina back outside the regen curve. Combat rewards call this, and it
+## deliberately does NOT touch `_stamina_hold`: the winded pause is the tell that
+## you spent something. The refund lands on top of whatever regeneration was
+## already going to do.
 func refund_stamina(amount: float) -> void:
 	if amount <= 0.0 or stamina >= max_stamina:
 		return
@@ -1467,7 +1466,7 @@ func can_afford_parts(parts: Dictionary) -> bool:
 #
 # **It is the bag's shelf, not a second bag.** The only doors in and out are
 # `Footlocker`'s screen, both sides of which go through `Run` -- so the bag's
-# bookkeeping (the erase, the heat premium, the slot count) stays in the one
+# bookkeeping (the erase and slot count) stays in the one
 # file that owns it, exactly as `consume()` says. Nothing here ever creates an
 # item; an ingredient that appeared in the locker without a run behind it would
 # make the dungeon optional, which is the rule `add_component` keeps about the
@@ -1610,14 +1609,6 @@ func drink_bottle(i: int) -> bool:
 		return false
 	if not PotionDb.apply(potion):
 		return false
-	# The Full Cup (`EchoDb.FULL_CUP`): a draught drunk while BLAZING is not
-	# spent. Speed buys back the one thing you had to purchase in the garrison,
-	# and only while the leash is shortest -- so it is a reward for the chain
-	# rather than a fifth bottle (`docs/PUZZLES.md` §6.1, row 11). The bottle is
-	# still a loadout and never a currency; this is the same sentence the
-	# docstring above makes, said once more by an Echo.
-	if Heat.blazing() and Run.has_echo(EchoDb.FULL_CUP):
-		return true
 	bottle_contents[i] = &""
 	Bus.bottles_changed.emit(bottle_contents)
 	return true
@@ -2058,10 +2049,17 @@ func _clamp_item() -> void:
 
 # --- Armaments --------------------------------------------------------------
 
-## What is in `hand` (Game.HAND_RIGHT / HAND_LEFT) in the live set.
+## What is in `hand` (Game.HAND_RIGHT / HAND_LEFT) in the live set. An id outside
+## that hand's current pool reads as empty, so removed stops in old saves are
+## refused at the same catalogue boundary the wheel uses.
 func armament(hand: StringName) -> StringName:
 	var set_data: Dictionary = loadout[clampi(loadout_set, 0, loadout.size() - 1)]
-	return set_data.get(hand, &"")
+	var id: StringName = set_data.get(hand, &"")
+	if hand == HAND_RIGHT:
+		return id if RIGHT_POOL.has(id) else &""
+	if hand == HAND_LEFT:
+		return id if LEFT_POOL.has(id) else &""
+	return &""
 
 
 ## Swap primary <-> alternate. D-pad ↑, and the equipment screen's Swap Set
@@ -2080,7 +2078,12 @@ func swap_loadout() -> void:
 ## one; the equipment screen shows both at once.
 func armament_in(set_index: int, hand: StringName) -> StringName:
 	var data: Dictionary = loadout[clampi(set_index, 0, loadout.size() - 1)]
-	return data.get(hand, &"")
+	var id: StringName = data.get(hand, &"")
+	if hand == HAND_RIGHT:
+		return id if RIGHT_POOL.has(id) else &""
+	if hand == HAND_LEFT:
+		return id if LEFT_POOL.has(id) else &""
+	return &""
 
 
 ## Cycle one hand forward through what the player actually owns. dpad left/right.
@@ -2123,13 +2126,12 @@ func armament_owned(id: StringName) -> bool:
 		&"sword": return true
 		&"shield": return true
 		&"arrow": return has(&"bow")
-		# The two Verses are READ at the alchemist's counter, not picked up, so
+		# The Ballast-Verse is READ at the alchemist's counter, not picked up, so
 		# there is no `items` row to find and `has()` would answer no forever.
 		# `knows_working()` is the accessor `RelicDb` built for exactly this and
 		# it is asked HERE rather than at the ring, the HUD and the equipment
 		# screen separately -- the ownership question has one reader for the
 		# reason the docstring above gives.
-		&"sustain": return RelicDb.knows_working(&"sustain")
 		&"ballast": return RelicDb.knows_working(&"ballast")
 	return has(id)
 
@@ -2262,8 +2264,8 @@ func wheel_auto_bind(id: StringName) -> int:
 ## A slot can go cold without the binding changing: a working is READ at the
 ## alchemist's counter rather than picked up (`armament_owned`), and a bottle
 ## can be sold out from under a `bottle_N` token. Both are drawn — a wheel that
-## silently hid the Sustain stop until you had read it would never teach anyone
-## that the stop exists.
+## silently hid a Verse stop until you had read it would never teach anyone that
+## the stop exists.
 ##
 ## An EMPTY bottle is ready. It is a thing you own and can select; what is in it
 ## is the cell's business, not the wheel's.
@@ -2291,7 +2293,7 @@ func wheel_ready(slot: int) -> bool:
 ##
 ## One function and one `if`, because the routing is not a decision the CALLER
 ## should be making — the equipment screen, the HUD's release and a director all
-## hand over a slot index and none of them should have to know that Sustain is a
+## hand over a slot index and none of them should have to know that Ballast is a
 ## weapon and Ironhide is not. That knowledge is `bottle_index`, and it is here.
 ##
 ## **It does not use anything.** Selecting a bottle is not drinking it and
@@ -2335,8 +2337,8 @@ func wheel_select(slot: int) -> bool:
 ##
 ## Derived rather than written down, for the reason `cycle_armament` derives its
 ## own: a hand-kept list here would be a second answer to "what do you own", and
-## the first thing it would get wrong is the two Verses, which are not in
-## `items` at all.
+## the first thing it would get wrong is the Verse, which is not in `items` at
+## all.
 func wheel_pool() -> Array[StringName]:
 	var out: Array[StringName] = []
 	for id in RIGHT_POOL:

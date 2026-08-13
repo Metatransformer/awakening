@@ -623,10 +623,8 @@ func _kill(rig, arena: Node, boss: Node, door: Node) -> void:
 			_ck("H15 dismissal restores gameplay input", not Prompt.blocked)
 
 	# Looked for on the SAME frame as the kill, with no wait in between. The drop
-	# is synchronous inside `_on_died`, and the mote magnetises toward the hero
-	# and is absorbed within a second or two -- the first run of this director
-	# looked after a 1.6 s pause, found nothing, and reported a boss that dropped
-	# no relic while the relic was already in the bag.
+	# is synchronous inside `_on_died`; delaying would add pickup timing to a
+	# claim about whether the boss placed its separate relic at all.
 	#
 	# It is a MOTE and emphatically not a grant: GDD §3 puts a relic in the BAG,
 	# where it costs a slot, is charged the extraction fee and dies with the bag.
@@ -745,14 +743,9 @@ func _reentry(rig, arena: Node, door: Node) -> void:
 		back.size() == 1)
 	_ck("J3 and it is the Anvil-Plate, not a nameless mote",
 		back.size() == 1 and StringName(back[0].get(&"item_id")) == &"anvil_plate")
-	# The chest's and the vault's relics are forced cold (`RelicPickup` sets
-	# `heat_mult = 1.0`) because a relic was never merchandise the run earned.
-	# The boss's went out through `LootMote.drop` and carried the run's heat
-	# multiplier instead -- three relics on one floor, one of them paying
-	# differently, off a code path nobody would think to compare.
-	_ck("J4 and it is cold, like the chest's and the vault's (x%.2f)"
-		% (back[0].heat_mult if back.size() == 1 else -1.0),
-		back.size() == 1 and is_equal_approx(back[0].heat_mult, 1.0))
+	var relic_def := ItemDb.get_def(&"anvil_plate")
+	_ck("J4 and the boss relic carries the same flat toll as every relic",
+		relic_def != null and relic_def.value == ItemDb.RELIC_TOLL)
 	_ck("J5 the arena is still spent -- it did not resurrect the Warden",
 		arena3.is_spent() and arena3.boss() == null)
 	await _stand_at(rig, arena3.global_position + Vector3(0.0, 0.05, 6.0),

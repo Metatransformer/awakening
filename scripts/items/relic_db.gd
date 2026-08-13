@@ -1,12 +1,12 @@
 class_name RelicDb
 extends Catalogue
-## The twelve relics, and the counter they are handed across.
+## The eleven relics, and the counter they are handed across.
 ##
 ## This file is deliberately TWO things, because the design is two things
 ## (docs/GDD.md §3, §6):
 ##
-##  1. **The definition table.** Twelve named objects in twelve named places.
-##     There is no thirteenth, there is no generic relic, and there is no relic
+##  1. **The definition table.** Eleven named objects in eleven named places.
+##     There is no twelfth, there is no generic relic, and there is no relic
 ##     drop table -- the moment a relic can *roll* it stops being a thing you
 ##     remember finding (`docs/SCOPE.md` §2). `RELICS` below is the whole list
 ##     and the placement manifest and the quest log, all at once.
@@ -20,7 +20,7 @@ extends Catalogue
 ##
 ## **Every unlock below is one line of change to something that already works.**
 ## That is not a coincidence, it is the acceptance criterion (GDD §6.1) and it
-## is the named risk in `docs/SCOPE.md` §6: twelve one-line changes are
+## is the named risk in `docs/SCOPE.md` §6: eleven one-line changes are
 ## unsatisfying to write and each one wants to become a feature. If a relic
 ## needs more than a line, it is the wrong relic.
 ##
@@ -59,7 +59,7 @@ extends Catalogue
 ## in the save file.
 
 
-# --- The twelve -------------------------------------------------------------
+# --- The eleven -------------------------------------------------------------
 
 ## Columns, and why each one is here:
 ##
@@ -94,13 +94,13 @@ extends Catalogue
 ##  * `detail`  -- the consequence in the player's words, for the counter. Same
 ##                 contract as the forge's before/after text.
 ##  * `prop`    -- which dark thing in the courtyard lights when it is donated.
-##                 Twelve dark props, twelve come on (GDD §6.2). The garrison reads
+##                 Eleven dark props, eleven come on (GDD §6.2). The garrison reads
 ##                 `props_lit()`; the contrast between the first frame and the
 ##                 last IS the reward, and it must not cost more than a prop.
 ##  * `lore`    -- the writing. See the note above the strings.
 ##
 ## `const`, so it is read-only at runtime and nothing can quietly append a
-## thirteenth. Nothing in here is a `class_name` or another class's enum, which
+## twelfth. Nothing in here is a `class_name` or another class's enum, which
 ## is the one thing that would have forced `static var` (CLAUDE.md §3).
 ##
 ## ## On the lore
@@ -120,7 +120,7 @@ extends Catalogue
 ##
 ## Length is bounded by the panel, not by taste: `TradeScreen` wraps
 ## `blurb + detail` upward from the bottom of the panel at ~63 characters a line,
-## and the twelve rows above it reach down to within five lines of it.
+## and the eleven rows above it reach down to within five lines of it.
 ##
 ## ~~TODAY ONLY TWO OF THOSE LINES DRAW~~ **Fixed, and not the way this note
 ## expected.** The clipping was `CanvasText.wrap()`'s `max_lines` defaulting to 2
@@ -136,7 +136,7 @@ extends Catalogue
 ## ends around 90 px above where the blurb starts -- and the fix belongs there
 ## rather than here, because the smith's and the alchemist's blurbs are clipped
 ## by the same default. The lore was deliberately NOT cut down to ~80 characters
-## to work around it: shortening twelve entries to fit a bug is a change that is
+## to work around it: shortening eleven entries to fit a bug is a change that is
 ## hard to undo and easy to forget, and a clipped sentence is a worse counter
 ## than a short one only until that argument lands.
 const RELICS: Array[Dictionary] = [
@@ -194,17 +194,6 @@ const RELICS: Array[Dictionary] = [
 		"detail": "Bottles 3 and 4 can be blown.",
 		"prop": &"glasshouse_kiln",
 		"lore": "How does a fire nobody has fed since the Sundering still hold its heat? The Society cannot say. It knows only that glass blown off this core comes out clear, and that four bottles is all one core will carry.",
-	},
-	{
-		"id": &"sustain_verse",
-		"home": &"alchemist", "repair": 140,
-		"name": "The Sustain-Verse",
-		"level": 2, "source": &"vault",
-		"effect": &"working_sustain",
-		"bites": "RelicDb.knows_working() -> Game.RIGHT_POOL's Sustain stop",
-		"detail": "He reads it. You learn Sustain.",
-		"prop": &"reading_lamp",
-		"lore": "Nine lines of Vyr script on a sheet of beaten tin, and the Society has never let it leave Valenfeld. Read aloud, it holds a thing at its own heat through one interruption. The man who copied it out worked from his copy rather than the sheet, and the College has his hands in a jar.",
 	},
 	{
 		"id": &"ballast_verse",
@@ -284,7 +273,7 @@ const RELICS: Array[Dictionary] = [
 ## anywhere is a relic that rolls.
 ## The mark a recorded relic wears on the board. The same glyph `UpgradeLadder`
 ## puts on a climbed rung, and written out here rather than imported from it: a
-## catalogue is data and the ladder is a Control, and a table of twelve objects
+## catalogue is data and the ladder is a Control, and a table of eleven objects
 ## reaching up into the UI layer for a tick would be the wrong arrow.
 const RECORDED := "✓"
 const TALLY_LEDGER_ID: StringName = &"tally_ledger"
@@ -347,16 +336,15 @@ const DRAUGHT_RELICS := {
 ## counter -- and it is absent from this table rather than mapped to nothing.
 ##
 ## **This is the whole of what a Verse does in code.** `Game.armament_owned()` is
-## the one caller (`docs/ITEMS.md` §8, D5, closed 2026-08-11): the ring's Sustain
-## and Ballast stops ask it there and nothing else asks it anywhere, which is what
+## the one caller (`docs/ITEMS.md` §8, D5, closed 2026-08-11): the ring's Ballast
+## stop asks it there and nothing else asks it anywhere, which is what
 ## keeps the ownership question from being re-derived by the HUD and the
 ## equipment screen the way it was about to be.
 ##
 ## The relic rows existed before the workings did, because a manifest with the
-## wrong twelve objects in it is how floor 2's vault spent M3 holding a fletching
+## wrong eleven objects in it is how floor 2's vault spent M3 holding a fletching
 ## jig that GDD §6.2 deleted.
 const WORKING_RELICS := {
-	&"sustain": &"sustain_verse",
 	&"ballast": &"ballast_verse",
 }
 
@@ -364,7 +352,7 @@ const WORKING_RELICS := {
 # --- Lookups ----------------------------------------------------------------
 
 ## id -> index into `RELICS`. Built once, on first ask, exactly as `ItemDb` does
-## it. Twelve rows is small enough to scan, and the point of the index is not
+## it. Eleven rows is small enough to scan, and the point of the index is not
 ## speed -- it is that `by_id` cannot silently return the wrong row.
 static var _index: Dictionary = {}
 
@@ -373,7 +361,7 @@ static func all() -> Array[Dictionary]:
 	return RELICS
 
 
-## The row for `id`, or `{}` for anything that is not one of the twelve. The row
+## The row for `id`, or `{}` for anything that is not one of the eleven. The row
 ## is READ-ONLY (`RELICS` is a const), which is deliberate: a caller that wants
 ## to annotate a relic wants its own dictionary, not a scribble on the record.
 static func by_id(id: StringName) -> Dictionary:
@@ -455,8 +443,8 @@ static func where_text(id: StringName) -> String:
 # the Lanternkeeper prices a repair the way the smith prices a rung, and all
 # four counters are the same transaction."*
 #
-# There is NO `broken` flag on a row, and there should not be: all twelve arrive
-# broken, so the state is `not donated(id)` and a column saying `true` twelve
+# There is NO `broken` flag on a row, and there should not be: all eleven arrive
+# broken, so the state is `not donated(id)` and a column saying `true` eleven
 # times would be a second copy of that with a way to disagree.
 
 ## The counter this relic's description sends the player to.
@@ -473,7 +461,7 @@ static func repair_cost(id: StringName) -> int:
 
 
 ## A Verse is READ, not repaired (GDD §6.4). Derived from `WORKING_RELICS` rather
-## than authored as a thirteenth column: the table that says which relic teaches
+## than authored as another column: the table that says which relic teaches
 ## which working is already the list of Verses, and a second one would be a list
 ## that can disagree with it.
 static func is_verse(id: StringName) -> bool:
@@ -490,7 +478,7 @@ static func repair_verb(id: StringName) -> String:
 ## `BROKEN TALLY-LEDGER`, and a Verse is not broken -- it is unread.
 ##
 ## Inserted after a leading "The" rather than pasted on the front, because three
-## of the twelve are named "The ..." and "Broken The Riven Chord" is not English.
+## of the eleven are named "The ..." and "Broken The Riven Chord" is not English.
 static func arrival_name(id: StringName) -> String:
 	var row := by_id(id)
 	if row.is_empty():
@@ -540,7 +528,7 @@ static func flag_donated(id: StringName) -> StringName:
 
 
 ## The relic reached the garrison. Idempotent, and false for anything that is
-## not one of the twelve -- a typo at the call site should not mint a thirteenth
+## not one of the eleven -- a typo at the call site should not mint a twelfth
 ## flag.
 static func recover(id: StringName) -> bool:
 	if by_id(id).is_empty():
@@ -578,7 +566,7 @@ static func donated(id: StringName) -> bool:
 ## The only two states that take it off the floor are being in your hand
 ## (`held`) and being in the ledger (`donated`).
 ##
-## False for anything that is not one of the twelve, so a typo in a floor manifest
+## False for anything that is not one of the eleven, so a typo in a floor manifest
 ## places nothing rather than a nameless mote.
 static func outstanding(id: StringName) -> bool:
 	if by_id(id).is_empty():
@@ -594,7 +582,7 @@ static func donated_count() -> int:
 	return n
 
 
-## All twelve recorded. Half of the Chord ending's condition -- the other half is
+## All eleven recorded. Half of the Chord ending's condition -- the other half is
 ## every ladder at rung 3 (GDD §8), which is `Game.forge_level` and not this
 ## file's business. **This is not a gate on the Lantern ending**, which is
 ## reachable having donated none of them (GDD §6.3).
@@ -620,10 +608,10 @@ static func prop_lit(prop: StringName) -> bool:
 	return false
 
 
-## The twelve dark things, in catalogue order, whether or not they are lit.
+## The eleven dark things, in catalogue order, whether or not they are lit.
 ##
 ## What `Garrison` builds the courtyard's props from. It iterates THIS rather
-## than `RELICS` so the yard cannot end up with eleven lamps, or a thirteenth
+## than `RELICS` so the yard cannot end up with ten lamps, or a twelfth
 ## that nothing will ever light: the prop list and the relic list are the same
 ## list by construction, and `GarrisonLight` only ever asks `prop_lit()` about
 ## an id that came out of here.
@@ -635,7 +623,7 @@ static func props() -> Array[StringName]:
 
 
 ## Every prop currently lit, in catalogue order. The garrison can iterate this
-## instead of asking twelve times.
+## instead of asking eleven times.
 static func props_lit() -> Array[StringName]:
 	var out: Array[StringName] = []
 	for row in RELICS:
@@ -668,7 +656,7 @@ static func emblem() -> StringName:
 	return &"relic"  ## The lantern's mark.
 
 
-## All twelve, always, in catalogue order -- including the ones you have never
+## All eleven, always, in catalogue order -- including the ones you have never
 ## seen.
 ##
 ## **The list IS the quest log.** `docs/SCOPE.md` §1 budgets zero quests and says
@@ -700,8 +688,8 @@ static func lines() -> Array[Dictionary]:
 			# point of the board. It is also just true -- there is nothing left
 			# to pay on a relic that is already working.
 			"cost": 0 if donated(id) or stolen else int(row["repair"]),
-			# Where a priced counter puts the price, hers puts the tally. Twelve
-			# cells reading "0 ◇" said nothing twelve times; a tick on the ones
+			# Where a priced counter puts the price, hers puts the tally. Eleven
+			# cells reading "0 ◇" said nothing eleven times; a tick on the ones
 			# that are in makes the board the checklist this list has always
 			# claimed to be. Authored here rather than inferred by the screen
 			# from `remaining() == 0`, which is equally true of a maxed jewel
@@ -712,10 +700,10 @@ static func lines() -> Array[Dictionary]:
 			# would then make the row a hold with nothing overridden. It read wrong
 			# on the frame: `TradeScreen._recipe` prices a parts token against
 			# `Game.component_count`, which is 0 for a relic and always will be, so
-			# all twelve rows drew a RUST "1 WEIGHTS" -- "you need one of these and
+			# all eleven rows drew a RUST "1 WEIGHTS" -- "you need one of these and
 			# you have none" printed over a relic that was in the player's hand.
 			# The quantity column says "1 LEFT" / "0 LEFT" off `remaining()` now,
-			# which is what a checklist of twelve wants to say anyway, and the hold
+			# which is what a checklist of eleven wants to say anyway, and the hold
 			# comes from the `crafts()` override below.
 			"blurb": String(row["lore"]) if known else _unwritten(row),
 			"detail": String(row["detail"]),
@@ -730,7 +718,7 @@ static func lines() -> Array[Dictionary]:
 ## not ladders either -- they are the floors, which is the only axis this list
 ## has and the one the player is actually asking about. "What is still down
 ## there, and how far down" is answered by the row titles alone, without walking
-## the cursor onto twelve cells to read twelve refusals.
+## the cursor onto eleven cells to read eleven refusals.
 ##
 ## The board would DRAW without this: `TradeScreen._board` falls back to the
 ## wrapping row `Catalogue.groups()` documents, and did not until this was
@@ -797,7 +785,7 @@ static func can_buy(line: Dictionary) -> bool:
 ##
 ## **The order of these arms is the design.** "NOT ENOUGH GOLD" on a relic you
 ## have never found would be answering the wrong question -- the useful thing to
-## say about eleven of the twelve rows is *where the object is*, and only once it
+## say about ten of the eleven rows is *where the object is*, and only once it
 ## is on the counter does the price become the reason.
 static func refusal(line: Dictionary) -> String:
 	var id: StringName = line["id"]
@@ -858,7 +846,7 @@ static func buy(line: Dictionary) -> bool:
 ## matters -- so the hold is NOT protecting against a misallocation the way the
 ## forge's is (a Cold Iron Core spent on the wrong ladder is a whole run gone).
 ## It is here for the other half of `Catalogue.crafts`'s reason: the thing being
-## spent is FOUND, it is one of twelve, it never rolls and it never comes back.
+## spent is FOUND, it is one of eleven, it never rolls and it never comes back.
 ## The half second is the game saying *this one only happens once*, which is true
 ## here in a way it is not true of anything else on any counter in the garrison.
 static func crafts(_line: Dictionary) -> bool:
@@ -895,13 +883,12 @@ static func knows_draught(potion: StringName) -> bool:
 	return donated(id)
 
 
-## Does the player know this working? True for anything not in `WORKING_RELICS`,
-## which is Burst -- it is a boss drop and `Game.has(&"burst")` is the only thing
-## that decides it. The two Verses are read at the alchemist's counter, so the
-## ring's Sustain and Ballast stops ask HERE and never `donated()` directly.
+## Does a recorded Verse teach this working? Unknown and boss-earned ids are not
+## Verse unlocks; `Game.has(&"burst")` owns Burst. The Ballast stop asks HERE and
+## never `donated()` directly.
 static func knows_working(working: StringName) -> bool:
 	if not WORKING_RELICS.has(working):
-		return true
+		return false
 	var id: StringName = WORKING_RELICS[working]
 	return donated(id)
 
@@ -980,9 +967,9 @@ static func validate() -> PackedStringArray:
 	var sources := [SOURCE_DEEP_CHEST, SOURCE_VAULT, SOURCE_BOSS,
 		SOURCE_LONG_DESCENT]
 
-	# `docs/SCOPE.md` §1: twelve, named, hand-placed, non-rolling.
-	if RELICS.size() != 12:
-		out.append("the manifest says 12 relics; this table has %d" % RELICS.size())
+	# The surviving manifest: eleven, named, hand-placed, non-rolling.
+	if RELICS.size() != 11:
+		out.append("the manifest says 11 relics; this table has %d" % RELICS.size())
 
 	var seen_id: Dictionary = {}
 	var seen_prop: Dictionary = {}
@@ -992,8 +979,8 @@ static func validate() -> PackedStringArray:
 		if seen_id.has(id):
 			out.append("%s: two rows share the id" % id)
 		seen_id[id] = true
-		# Twelve dark props, twelve come on (GDD §6.2). Two relics on one prop is
-		# eleven lamps for twelve donations, and the twelfth changes nothing
+		# Eleven dark props, eleven come on (GDD §6.2). Two relics on one prop is
+		# ten lamps for eleven donations, and the eleventh changes nothing
 		# anybody can see.
 		if seen_prop.has(row["prop"]):
 			out.append("%s: lights %s, which %s already lights"
@@ -1046,8 +1033,10 @@ static func validate() -> PackedStringArray:
 	for level in range(1, FloorDb.floor_count() + 1):
 		for slot: StringName in FloorDb.relics(level):
 			var id: StringName = FloorDb.relic_in(level, slot)
+			if id == &"":
+				continue
 			if not is_relic(id):
-				out.append("floor %d's %s holds %s, which is not one of the twelve"
+				out.append("floor %d's %s holds %s, which is not one of the eleven"
 					% [level, slot, id])
 				continue
 			var row := by_id(id)
@@ -1058,7 +1047,7 @@ static func validate() -> PackedStringArray:
 	for row in RELICS:
 		var level: int = int(row["level"])
 		if level > FloorDb.floor_count():
-			# The twelfth. It is a named row on `FloorDb` rather than a slot in
+			# The eleventh. It is a named row on `FloorDb` rather than a slot in
 			# `ENDLESS.relics`, because `ENDLESS` answers for every level past 4
 			# and a unique in that row would drop on 5, 6, 7 and forever. Its
 			# `slot` is the chest it lies in and this table's `source` is the MODE
@@ -1081,7 +1070,7 @@ static func validate() -> PackedStringArray:
 		var drop: Dictionary = BossDb.get_boss(id).get("drop", {})
 		var relic: StringName = StringName(drop.get("relic", &""))
 		if relic != &"" and not is_relic(relic):
-			out.append("boss %s drops %s, which is not one of the twelve"
+			out.append("boss %s drops %s, which is not one of the eleven"
 				% [id, relic])
 	return out
 

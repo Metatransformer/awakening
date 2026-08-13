@@ -7,7 +7,7 @@ history of how the contract was reached.
 - [ITEMS.md](ITEMS.md) owns item identities, catalogues, and item-specific
   exceptions.
 - [FIELD_NOTES.md](FIELD_NOTES.md) owns the five first-time observations, note
-  economy and three doctrine definitions.
+  economy and two doctrine definitions.
 - [GARRISON_LIFE.md](GARRISON_LIFE.md) owns the civil rhythm, Firewood/Hearth,
   residents, and the bounded raid.
 - [SCOPE.md](SCOPE.md) owns content ceilings and the production freeze.
@@ -22,7 +22,7 @@ permanence.
 
 A **trip** begins when the player crosses the Cut threshold. Taking a stair to
 another floor in either direction continues the same trip: health, bag
-contents, document-case contents, Heat premium, ammunition, bottle contents,
+contents, document-case contents, ammunition, bottle contents,
 magic, and the extraction price all carry forward. Changing floors does not
 bank loot, heal the player, or refill a resource.
 
@@ -80,7 +80,8 @@ making room where the item permits that choice.
 Selecting an occupied Inventory cell and choosing **Drop** throws that one
 displayed stack onto the floor in front of the hero as an ordinary pickup. A
 stack dropped from the document case loses its protection. Dropping and
-recollecting preserves its value and Heat premium rather than minting more.
+recollecting preserves its id, count and flat catalogue value rather than
+minting more.
 
 The HUD groups carried value into three thresholds:
 
@@ -90,8 +91,9 @@ The HUD groups carried value into three thresholds:
 | T2 | **1,000** | A run worth actively protecting |
 | T3 | **2,000** | Deep value the player can ill afford to lose |
 
-These tiers communicate risk; they do not add power. Bag value includes any
-banked Heat premium and is also the value used by extraction.
+These tiers communicate risk; they do not add power. Bag value is the sum of
+the carried counts at their flat catalogue values and is also the value used by
+extraction.
 
 ## 4. What recovered things are for
 
@@ -122,7 +124,7 @@ service, then donated to produce their existing consequence and light their
 physical display.
 
 A relic changes an existing catalogue, ladder, number, verb, or wayfinding
-rule. It does not create an independent economy. The twelve-item catalogue and
+rule. It does not create an independent economy. The eleven-item catalogue and
 each consequence are owned by [ITEMS.md](ITEMS.md); the total is capped by
 [SCOPE.md](SCOPE.md).
 
@@ -135,45 +137,29 @@ awarded observation ids and bought doctrine ranks persist through save/load and
 death. Unobserved entries stay hidden, and repetition awards nothing.
 
 Aldric's **Field Notes** service reuses the existing catalogue and trade
-presentation. Exactly three one-rank doctrines cost two notes each:
+presentation. Exactly two one-rank doctrines cost two notes each:
 
 - **Rope Drill:** shortens the extraction world channel from **1.2 seconds to
   1.0 second**.
 - **Measured Breath:** increases stamina regeneration by **5%**.
-- **Sweep Pattern:** adds **0.5 m** to the Heat pickup magnet at Warm or above.
 
-Five fixed observations yield five total notes, so at most two doctrines can be
-bought and one permanently remains unchosen. There is no repeatable faucet,
+Five fixed observations yield five total notes, so both doctrines can be bought
+and one note remains. There is no repeatable faucet,
 conversion, checklist, item, refund, respec or separate UI screen. Exact
 observation and doctrine tables, stable ids and transaction rules belong only
 to [FIELD_NOTES.md](FIELD_NOTES.md).
 
-## 5. Heat
+## 5. Flat loot value
 
-Heat prices tempo. Kills extend a chain; the chain window shrinks as it rises;
-a landed blow or an expired window steps the chain down one tier. A blocked
-blow does not break Heat.
-
-| Tier | Kills | Window | Loot multiplier | Pickup magnet |
-|---|---:|---:|---:|---:|
-| Cold | 0 | — | x1.00 | — |
-| Warm | 2 | **4.0 s** | x1.25 | **2.5 m** |
-| Hot | 5 | **3.2 s** | x1.60 | **3.5 m** |
-| Blazing | 9 | **2.5 s** | x2.20 | **4.5 m** |
-
-A kill refunds **40 stamina**, enough to fund the **34-stamina** dodge that can
-reach the next target. The active magnet pulls nearby loot toward the player so
-collection can remain part of the chain.
-
-Heat pays value, never combat strength. Loot records the multiplier when it
-drops, then cools toward base value over **6 seconds**. Collected bonus value is
-stored as one premium in the bag rather than as duplicate item stacks. Selling
-a line pays its proportional premium, and the extraction fee includes it.
+Loot has one value: its catalogue value multiplied by its carried count. It is
+not stamped by combat performance and does not cool or magnetise on the floor.
+There is no kill-chain or premium-value state. Selling prices the selected flat
+merchandise slice through the ordinary vendor modifiers; extraction prices the
+flat value of everything carried, including the uniform relic toll.
 
 ## 6. Arrows, charges, rations, and draughts
 
-These are preparation resources, not merchandise. They do not add bag value or
-Heat premium.
+These are preparation resources, not merchandise. They do not add bag value.
 
 ### Arrows
 
@@ -343,7 +329,7 @@ the ordinary death-loss outcome and never becomes free extraction.
 | Upgrades | Quartermaster | Four bag cells and three heart containers |
 | Smithing | Brannoc | Gold-plus-component forge ladders and fletching |
 | Alchemy | Ysolt | Bottle capacity and three draught recipes |
-| Artifacts | Lanternkeeper | Repair/read and donate the twelve relics |
+| Artifacts | Lanternkeeper | Repair/read and donate the eleven relics |
 | Field Notes | Aldric | Review awarded observations and spend the finite note balance on one-rank doctrines |
 | QoL Upgrades | Lanternkeeper | Bed recovery, locker shelves, and Early Reveille |
 | Upgrades | Marisel | Jewellery blanks and mutually exclusive paths |

@@ -106,7 +106,7 @@ var hearth: GarrisonHearth
 var raid_objective: GarrisonRaidObjective
 var bolt_thrower: BoltThrower
 var raid_raiders: Array[RaidRaider] = []
-## The twelve dark props, in `RelicDb` catalogue order. Public so a director can
+## The eleven dark props, in `RelicDb` catalogue order. Public so a director can
 ## photograph one corner before and after, which is the only way anybody can
 ## check the claim this system exists to make.
 var lights: Array[GarrisonLight] = []
@@ -441,7 +441,7 @@ func _build_env() -> void:
 	# palette blends off the sun's elevation: overhead is azure noon, on the horizon
 	# is the golden hour, below is night.
 	#
-	# Not noon, and that is a design choice rather than a taste one. Twelve dark
+	# Not noon, and that is a design choice rather than a taste one. Eleven dark
 	# props coming alight one at a time is the entire payoff of the relic system
 	# and one of the three questions `docs/SCOPE.md` §4.1 makes the gate answer
 	# -- "did the garrison changing register, or did you have to be told?" A
@@ -607,15 +607,12 @@ func _build_plaza() -> void:
 ## tuning reads.
 ##
 ## It also has to miss the relic ring, which is the constraint that actually
-## fixes the size. `_build_relic_props` puts twelve lamps on an ellipse of
-## (11.0, 9.0) at quarter-step offsets; the two either side of this corner land
-## at (-10.16, 3.44) and (-6.70, 7.14). A 5.2 m room whose outer corner is the
-## yard's clears the first by 2.2 m in z and the second by 0.9 m in x. **Grow the
-## room and you move a lamp**, and the ring's whole argument (§ the note on
-## `_build_relic_props`) is that it is evenly spaced.
+## fixes the size. `_build_relic_props` spaces the eleven lamps evenly around its
+## authored ellipse. A 5.2 m room clears that ring; grow the room and a lamp must
+## move, breaking the even spacing that makes the ring readable.
 ##
-## Deliberately NOT lit by a `GarrisonLight`. The twelve are a set that comes on
-## one at a time and means something; a thirteenth warm light that was on from
+## Deliberately NOT lit by a `GarrisonLight`. The eleven are a set that comes on
+## one at a time and means something; a twelfth warm light that was on from
 ## the first frame would be the one prop in the yard whose state says nothing.
 func _build_house() -> void:
 	house = BunkBed.new()
@@ -943,7 +940,7 @@ func _place_dawn_wake() -> void:
 	Bus.request_message.emit("DAWN. YOU WAKE IN THE BARRACKS.")
 
 
-## The twelve dark things, and the reason the garrison is worth coming home to.
+## The eleven dark things, and the reason the garrison is worth coming home to.
 ##
 ## `docs/GDD.md` §3 names the failure this is built against by name: Moonlighter's
 ## town, identical on hour forty and hour one, so that late runs were payroll.
@@ -958,13 +955,13 @@ func _place_dawn_wake() -> void:
 ## passes it from every position in the yard. Props tucked into the corners they
 ## thematically belong to (the mill by the mill, the kiln by the glasshouse)
 ## would read better in a screenshot of the finished garrison and fail the only
-## test that matters, because eleven of the twelve would be behind you.
+## test that matters, because ten of the eleven would be behind you.
 ##
 ## Order is `RelicDb.props()`, which is catalogue order, so the FIRST relic the
 ## player can possibly find (the Cistern's deep chest, floor 1) lights the lamp
 ## nearest the gate -- the thing they walk past on the way back down.
 ##
-## Twelve unshaded boxes on twelve posts. GDD §6.2: "do not spend more than a
+## Eleven unshaded boxes on eleven posts. GDD §6.2: "do not spend more than a
 ## prop on it."
 func _build_relic_props() -> void:
 	var props := RelicDb.props()
@@ -972,7 +969,7 @@ func _build_relic_props() -> void:
 	# rather than a light smeared on masonry, and the torches (which live flat
 	# against the two long walls) stay a clear metre behind them.
 	# The old tiny yard used the curtain itself as the ring. The generated fort's
-	# wings now occupy that perimeter, so the same twelve consequences line the
+	# wings now occupy that perimeter, so the same eleven consequences line the
 	# open parade loop where every trip between barracks, gate and services sees
 	# at least one.
 	var rx := 8.8

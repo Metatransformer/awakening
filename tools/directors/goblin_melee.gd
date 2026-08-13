@@ -126,7 +126,7 @@ func _watch(rig, out: String, kind: StringName, behave: StringName,
 	Run.cased.clear()
 	if packed:
 		for row: Array in PACK:
-			Run.collect(row[0], int(row[1]), 1.0)
+			Run.collect(row[0], int(row[1]))
 		# Asserted rather than assumed, for PACK's reason.
 		if not Run.stealable():
 			_fail("%s: the hold has nothing a thief could take, so this beat is"

@@ -1778,8 +1778,8 @@ func _release_barrel() -> void:
 ## every other body in the roster asks *can you swing back*, and this one asks
 ## **GDD §2's question — is what I am carrying worth more than the walk back —
 ## in the middle of a fight**, with a real answer on either side. Chase it and
-## you are spending Heat, stamina and position on loot you already had; let it go
-## and the run just got cheaper to extract.
+## you are spending stamina and position on loot you already had; let it go and
+## the run just got cheaper to extract.
 ##
 ## Two states and no new systems. GRAB is a telegraph that ends in
 ## `Run.steal_slot` instead of a hitbox; FLEE is `_tick_idle`'s walk home with
@@ -2414,13 +2414,6 @@ func _drop_loot() -> void:
 	var count := (1 + int(health_max / 7)) * Prog.drop_rolls(Run.level)
 	if elite:
 		count += 1
-	# The Blazing Tithe (`EchoDb.BLAZING_TITHE`): at the top rung of the chain a
-	# killed body leaves one MORE. The top tier finally pays in quantity and not
-	# only in rate -- and it is the one Echo whose value the player has to keep
-	# earning, because a chain that lapses stops paying it (`docs/PUZZLES.md`
-	# §6.1, row 5).
-	if Heat.blazing():
-		count += int(Run.echo(EchoDb.BLAZING_TITHE))
 	var table := ItemDb.enemy_drops(Run.level)
 	for i in count:
 		var id := ItemDb.roll(table, Run.rng)

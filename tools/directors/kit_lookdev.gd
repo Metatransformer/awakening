@@ -58,7 +58,6 @@ func run(rig) -> void:
 		{"value": "4 / 12", "label": "Slots"},
 		{"value": "1450", "label": "Purse", "tone": UITheme.SUCCESS},
 		{"value": "77", "label": "Fee", "tone": UITheme.WARNING},
-		{"value": "+96", "label": "Heat", "tone": UITheme.DANGER},
 	])
 
 	var body := MarginContainer.new()

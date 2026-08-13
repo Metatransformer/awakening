@@ -291,11 +291,10 @@ func _on_drop_requested(item_id: StringName, count: int, from_case: bool) -> voi
 		return
 	var dropped_id: StringName = dropped.get(&"id", &"")
 	var dropped_count: int = int(dropped.get(&"count", 0))
-	var heat_mult: float = float(dropped.get(&"heat_mult", 1.0))
 	var at := hero.global_position + forward * 0.72
 	var fling := forward * 1.65
 	close()
-	LootMote.drop(world, dropped_id, at, fling, dropped_count, heat_mult)
+	LootMote.drop(world, dropped_id, at, fling, dropped_count)
 
 
 func toggle() -> void:

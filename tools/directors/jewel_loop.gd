@@ -105,7 +105,7 @@ func _counter(rig) -> void:
 	# forward of it.
 	_ck("B0 she is forward of the arrival spot, not behind it",
 		garrison.jeweller.global_position.z < 4.0)
-	# Two metres of clearance from the twelve relic lamp posts, so she is not
+	# Two metres of clearance from the eleven relic lamp posts, so she is not
 	# standing inside one.
 	var nearest := 999.0
 	for l in garrison.lights:

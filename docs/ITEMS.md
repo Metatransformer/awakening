@@ -60,10 +60,10 @@ The rope is the permanent way out. It is used from Inventory, not an equipment
 ring, and has no combat or puzzle verb. Its hold, channel, fee, and outcomes are
 owned by [METAGAME.md](METAGAME.md).
 
-## Six usable items
+## Five usable items
 
-The six-item cap includes four boss rewards and two workings learned by reading
-relics. The Far Lantern is a pure final lock and never occupies a ring stop.
+The five-item cap includes four boss rewards and one working learned by reading
+a relic. The Far Lantern is a pure final lock and never occupies a ring stop.
 
 | Item | Primary answer | Enters progression | Lasting change |
 |---|---|---|---|
@@ -71,14 +71,13 @@ relics. The Far Lantern is a pure final lock and never occupies a ring stop.
 | **Burst** | Cracked structures, plated guards, and grouped threats | Floor 2 boss great chest | Adds the one scarce destructive working |
 | **Hookshot** | Hook rings, gaps, and distant bodies | Floor 3 boss great chest | Changes reach and position without dealing damage |
 | **Far Lantern** | The final authored door | Floor 4 boss great chest | Ends the expedition and opens the Long Descent |
-| **Sustain** | A Heat chain about to break | Sustain-Verse, read at home | Preserves exactly one break, not a duration |
 | **Ballast** | A dangerous blow while carrying value | Ballast-Verse, read at home | Burns the cheapest exposed stack for temporary protection |
 
 ### Ring contract
 
-The right-hand ring has exactly six stops: sword, Bow, Hookshot, Burst,
-Sustain, and Ballast. The Far Lantern is owned but not wielded. Adding a seventh
-stop, a fourth working, or a casting subsystem requires an explicit scope
+The right-hand ring has exactly five stops: sword, Bow, Hookshot, Burst, and
+Ballast. The Far Lantern is owned but not wielded. Adding a sixth stop, a third
+working, or a casting subsystem requires an explicit scope
 amendment.
 
 ### Progression contract
@@ -93,7 +92,7 @@ amendment.
 - Any critical route that requires ammunition also provides a cold-start supply
   answer. Ambient drops may help but never replace that guarantee.
 
-## Twelve relics
+## Eleven relics
 
 Relics are named, unique, hand-placed artifacts. They never roll from a generic
 drop table, never sell, never enter the document case, and never become a
@@ -116,7 +115,6 @@ mechanically.
 | **Cracked Still-Head** | Floor 1 vault | Alchemist learns Ironhide Draught |
 | **Cinder-Retort** | Floor 2 deep chest | Alchemist learns Emberblood Draught |
 | **Glass-Kiln Core** | Floor 2 boss | Bottles 3 and 4 can be made |
-| **The Sustain-Verse** | Floor 2 vault | Teaches Sustain |
 | **The Ballast-Verse** | Floor 3 deep chest | Teaches Ballast |
 | **Sounding-Rod** | Floor 3 boss | The floor's deep chest hums on arrival |
 | **Warp-Stone Fragment** | Floor 3 vault | A trip may start at an opened shortcut |
@@ -128,13 +126,13 @@ Relic boundaries:
 
 - Repair gold activates the artifact; it does not purchase or sell the relic.
 - A relic cannot directly raise damage, health, speed, stamina, or soak.
-- The two Verses are the only relics permitted to grant a new verb.
+- The Ballast-Verse is the only relic permitted to grant a new verb.
 - Relics are not required for the ordinary Lantern ending. The complete set
   matters only to the Chord ending.
 - A lost or raid-stolen unique relic must remain recoverable. No valid save can
   permanently lose one.
 
-## Twelve Blessings
+## Five Blessings
 
 Blessings are zero-value, run-only boons offered by Votive Courts. Each occupies
 one bag cell, bends a rule the game already runs, and disappears on returning
@@ -142,7 +140,7 @@ home or dying.
 
 They never directly change the five standing stats: damage, speed, maximum
 health, maximum stamina, or soak. A Blessing also cannot be a weaker copy of a
-permanent usable item or relic. [PUZZLES.md](PUZZLES.md) owns the twelve-entry
+permanent usable item or relic. [PUZZLES.md](PUZZLES.md) owns the five-entry
 pool, offer composition, and placement.
 
 The decision is capacity: accepting more temporary possibility leaves less
@@ -167,7 +165,7 @@ they travel and are spent.
 
 ## Stock
 
-Stock is counted outside the bag and never carries sale value or Heat premium.
+Stock is counted outside the bag and never carries sale value.
 
 | Stock | Role |
 |---|---|
@@ -193,8 +191,8 @@ owns their total count.
 
 ## Boundaries
 
-- No seventh usable item, seventh right-hand ring stop, fourth working,
-  thirteenth relic, or thirteenth Blessing.
+- No sixth usable item, sixth right-hand ring stop, third working, twelfth
+  relic, or sixth Blessing.
 - No generic relic drops, random relic effects, relic sales, or permanent
   unique-artifact loss.
 - No second inventory for Blessings or components.

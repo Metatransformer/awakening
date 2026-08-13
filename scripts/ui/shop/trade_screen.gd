@@ -346,8 +346,6 @@ func _band_cells() -> Array:
 				"icon": UiKit.action_icon("bag")},
 			{"label": "Slots", "value": "%d / %d" % [used, Game.bag_slots],
 				"tone": UITheme.WARNING if used >= Game.bag_slots else null},
-			{"label": "Heat", "value": "+%d ◇" % Run.premium,
-				"tone": UITheme.WARNING if Run.premium > 0 else null},
 		]
 	var afford := 0
 	for row in _rows:
@@ -533,7 +531,7 @@ func _db() -> GDScript:
 ## So the default is built HERE, where the handle exists and the call does
 ## dispatch. That matters beyond tidiness: `Catalogue` promises a new counter
 ## costs a `lines()` and nothing else, and the Lanternkeeper took that promise at
-## its word -- twelve relics, no `groups()`, and a board with nothing drawn on it
+## its word -- eleven relics, no `groups()`, and a board with nothing drawn on it
 ## for as long as she has existed. A sixth catalogue gets the grid it was told it
 ## would get.
 func _board() -> Array:
@@ -716,9 +714,7 @@ func _build_sell_rows() -> void:
 			"id": id,
 			"label": def.display_name,
 			"count": int(Run.bag[id]),
-			# Not def.value * n: a stack carries its share of the run's heat
-			# premium, and the cell has to name the gold that will actually land
-			# or the screen is lying about its own prices.
+			# Ask the run for the line price so the cell matches the sale logic.
 			"price": Run.line_value(id),
 			"sub": "%d ◇" % Run.line_value(id),
 			"color": Pal.rarity_color(int(def.rarity)),
@@ -1031,8 +1027,8 @@ func _hold_time(i: int) -> float:
 ##
 ## The cost was not cosmetic. A double step over a board with an EVEN number of
 ## reachable lines never lands on an odd one, so half of every counter was
-## unreachable: on the Lanternkeeper's twelve relics the cursor ran
-## 0,2,4,6,8,10,0,2,… for as many presses as you like and **six of the twelve
+## unreachable: on the Lanternkeeper's eleven relics the cursor ran
+## 0,2,4,6,8,10,1,3,… for as many presses as you like and **five of the eleven
 ## could not be selected, and therefore could not be donated at all**. Found by
 ## `relic_donate.gd`'s G8 while card #74 was being settled, and confirmed to be
 ## the GAME and not the harness by driving it with a real `InputEventKey` for

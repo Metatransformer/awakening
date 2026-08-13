@@ -2,15 +2,12 @@ extends RefCounted
 ## The vitals pole, in every state it has, in both scenes that draw it.
 ##
 ## **This is the beat that would have caught the collision in HUD_PLAN §0** — the
-## draught row drawn on top of the magic bar in the garrison and four pixels into
-## the heat bar underground, which shipped twice and which `alchemy_loop.gd`
-## passed straight through both times because none of its checks can see a
-## rectangle.
+## draught row drawn on top of the magic bar, which shipped twice and which
+## `alchemy_loop.gd` passed straight through both times because none of its
+## checks can see a rectangle.
 ##
-## It has to run in BOTH scenes, and that is not a convenience: heat is
-## dungeon-only, so the draught row takes a different slot in each, and the
-## collision was a DIFFERENT collision in each. A director that only ran one of
-## them would have caught one of the two.
+## It runs in BOTH scenes to prove the same health/stamina/magic/draught stack is
+## present with no empty row in either context.
 ##
 ##   timeout 400 tools/quiet.sh --path . -s tools/shoot.gd -- \
 ##     --scene=res://scenes/rooms/garrison.tscn \
@@ -42,7 +39,7 @@ func _shot(rig, path: String, tag: String) -> void:
 ## focused check proves those rectangles include the new bezel rather than only
 ## the unchanged authored bar geometry. It intentionally checks bounds, not
 ## colours sampled from a rendered room.
-func _check_meter_bezel_bounds(underground: bool) -> int:
+func _check_meter_bezel_bounds() -> int:
 	var fails := 0
 	var s := Hud.get_viewport().get_visible_rect().size
 	var specs: Array[Dictionary] = [
@@ -53,11 +50,19 @@ func _check_meter_bezel_bounds(underground: bool) -> int:
 		{&"key": &"magic", &"ratio": Pal.MAGIC_RATIO,
 			&"height": Pal.MAGIC_H, &"bezel": Pal.METER_BEZEL},
 	]
-	if underground:
-		specs.append({&"key": &"heat", &"ratio": Pal.HEAT_RATIO,
-			&"height": Pal.HEAT_H, &"bezel": Pal.METER_BEZEL})
-
 	var layout: Dictionary = Hud.layout_rects()
+	if layout.has(&"heat"):
+		print("POLE FAIL the removed heat row is still published")
+		fails += 1
+	elif not layout.has(&"draughts"):
+		print("POLE FAIL the draught row is missing below magic")
+		fails += 1
+	elif (layout[&"magic"][&"rect"] as Rect2).intersects(
+			layout[&"draughts"][&"rect"] as Rect2):
+		print("POLE FAIL draughts overlap magic instead of following it")
+		fails += 1
+	else:
+		print("  ok   POLE draughts follow magic with no removed row")
 	var authored_left := (Pal.HEALTH_ORIGIN * s).x
 	for spec: Dictionary in specs:
 		var key: StringName = spec[&"key"]
@@ -152,7 +157,7 @@ func run(rig) -> void:
 	# Before decision 21 this frame drew NO draught row at all.
 	await rig.wait_frames(6)
 	await _shot(rig, out.path_join("%s_00_dry.png" % tag), "%s_00_dry" % tag)
-	_fails += _check_meter_bezel_bounds(underground)
+	_fails += _check_meter_bezel_bounds()
 
 	# 1 draught: one slot lit, one slot empty. The frame that proves the slots are
 	# fixed by kind — the lit one must be the SECOND slot, because Emberblood is
@@ -204,22 +209,6 @@ func run(rig) -> void:
 	Game.damage(Game.quarters - 2)
 	await rig.wait_frames(4)
 	await _shot(rig, out.path_join("%s_06_low.png" % tag), "%s_06_low" % tag)
-
-	if underground:
-		# Each heat tier, because heat's row sits between magic and the draughts
-		# and nothing else photographs the pole at Blazing. Driven through
-		# `Bus.enemy_died`, which is the signal `Heat` actually listens to —
-		# poking `Heat.kills` would set the count without the tier, the window or
-		# the announcement, and the frame would be of a state the game cannot
-		# reach.
-		var hero := rig.get_first_node_in_group(&"player") as Node3D
-		var at: Vector3 = hero.global_position if hero != null else Vector3.ZERO
-		for target in [3, 7, 13]:
-			while Heat.kills < target:
-				Bus.enemy_died.emit(hero, at)
-			await rig.wait_frames(4)
-			await _shot(rig, out.path_join("%s_07_heat_t%d.png" % [tag, Heat.tier]),
-				"%s_heat_t%d" % [tag, Heat.tier])
 
 	if not underground:
 		# **The bottom strip is EMPTY, and that is the assertion.** The control

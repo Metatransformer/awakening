@@ -74,7 +74,6 @@ func _assignment_and_axe(rig) -> void:
 
 	Game.gold = 100
 	Run.bag[&"iron_scrap"] = 3
-	Run.premium = 0
 	var wheel_before: Array[StringName] = Game.wheel.duplicate()
 	rig.check(ShopDb.can_buy(axe_line), "the seeded axe recipe is affordable")
 	rig.check(ShopDb.buy(axe_line), "Brannoc crafts the Woodsman's Axe")
@@ -225,7 +224,6 @@ func _daily_state(rig) -> void:
 	Game.restore_garrison({})
 	Game.grant(&"bow")
 	Run.bag = {&"blood_ruby": 1}
-	Run.premium = 0
 	var cold_sell := Run.line_value(&"blood_ruby")
 	var cold_arrows := int(_catalogue_line(SupplyDb.lines(), &"arrows").get("cost", -1))
 	var cold_slot := int(_catalogue_line(SupplyDb.lines(), &"bag_slot").get("cost", -1))

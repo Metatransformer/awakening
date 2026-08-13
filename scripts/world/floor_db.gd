@@ -332,15 +332,12 @@ static var FLOORS := {
 		"anchors": ANCHORS_STANDARD,
 		"relics": {
 			&"deep_chest": &"cinder_retort",
-			# The Sustain-Verse, and it replaced `fletchers_jig` here rather than
-			# being added beside it -- GDD §6.2 deleted the jig to PAY for this
-			# row, and the two standing together would be a thirteenth relic in a
-			# manifest frozen at twelve (`docs/SCOPE.md` §1).
-			&"vault": &"sustain_verse",
+			# The vault remains, but has no relic reward.
+			&"vault": &"",
 			# `kiln_core`, NOT `glass_kiln_core`. GDD §6.2 prints the DISPLAY
 			# name "Glass-Kiln Core"; `RelicDb` owns the id and spells it short.
 			# The long form was written here from the table and it is not one of
-			# the twelve -- the Lanternkeeper would have refused floor 2's boss
+			# the eleven -- the Lanternkeeper would have refused floor 2's boss
 			# drop, and nothing would have said so until a player carried it up.
 			&"boss": &"kiln_core",
 		},
@@ -602,8 +599,8 @@ static func anchor(level: int, id: StringName) -> Dictionary:
 
 
 ## Slot -> relic id for this floor. `RelicDb` owns what each one does; this owns
-## only where it lies. A missing slot means there is nothing there, which is how
-## floor 4 says it has no vault relic.
+## only where it lies. A missing slot or an empty id means there is no relic
+## reward there.
 static func relics(level: int) -> Dictionary:
 	return get_floor(level).get("relics", {})
 

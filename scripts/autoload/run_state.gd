@@ -30,11 +30,11 @@ var bag: Dictionary[StringName, int] = {}
 ## strict subset of `bag`: an id in here is in the bag too, and never by more.
 ##
 ## A subset rather than a second container, and that is the decision this whole
-## feature turns on. The fee, the vendor's total, the heat premium, the receipt
-## and `slots_used()` are all arithmetic over "what you are carrying", and every
-## one of them would have needed a second term the day the case became a bag of
-## its own -- which is the drift CLAUDE.md §0 is about. What the case actually is
-## is a MARK on three of the slots, so it is stored as one.
+## feature turns on. The fee, the vendor's total, the receipt and `slots_used()`
+## are all arithmetic over "what you are carrying", and every one of them would
+## have needed a second term the day the case became a bag of its own -- which is
+## the drift CLAUDE.md §0 is about. What the case actually is is a MARK on three
+## of the slots, so it is stored as one.
 ##
 ## Cleared with the bag. `_case_trim()` is what keeps the subset true: anything
 ## that takes items out of `bag` by any door calls it rather than remembering to
@@ -56,16 +56,6 @@ var depth: int = 0
 ## them into one number would mean walking a long floor made the monsters
 ## stronger, which is a curve nobody chose.
 var level: int = 1
-## Gold earned ABOVE base value by sweeping loot while the chain was lit. See
-## Heat. It rides with the bag and dies with it, and `bag_value()` folds it in --
-## which is what makes the extraction fee rise on a hot run without a single line
-## of fee code knowing that heat exists.
-##
-## A pot rather than a per-item stamp because the bag is `id -> count`, and
-## keying it by (id, tier) instead would double the width of every loop that
-## touches it to buy a distinction the player never makes. What the player
-## compares is value PER SLOT, and a pot preserves that arithmetic exactly.
-var premium: int = 0
 ## Monsters killed since `enter()`. Per RUN and not per floor: the stair keeps
 ## the bag, so it keeps the tally that sits next to the bag on the ending screen.
 var kills: int = 0
@@ -82,8 +72,8 @@ var last_attacker: StringName = &""
 ## moved to the bench, `level` goes back to 1. A screen that read `Run` directly
 ## would be reading the wreckage.
 ##
-## Keys: extracted, contents, banked, kept, kept_value, value, premium, fee,
-## kills, level, depth, killer. Empty before the first run ends.
+## Keys: extracted, contents, banked, kept, kept_value, value, fee, kills, level,
+## depth, killer. Empty before the first run ends.
 var summary: Dictionary = {}
 ## Valid observations made during this descent but not permanent until the run
 ## settles. A set makes repeated producers idempotent before `Game` performs the
@@ -135,9 +125,7 @@ const EXTRACT_MIN := 15
 
 func _ready() -> void:
 	reset()
-	# The tally the ending screen prints. Counted here rather than read off Heat,
-	# which has one too: Heat's is a CHAIN and it decays -- that is its whole job --
-	# so it answers "how fast are you killing", never "how many did you kill".
+	# The tally the ending screen prints.
 	Bus.enemy_died.connect(_on_enemy_died)
 	# The Quiet Room's site. It lives here and not on the Dungeon because the
 	# Echo is a property of the RUN, and a floor generator that knew which boons
@@ -152,7 +140,6 @@ func reset() -> void:
 	bag.clear()
 	cased.clear()
 	visited_rooms.clear()
-	premium = 0
 	in_dungeon = false
 	depth = 0
 	level = 1
@@ -185,7 +172,6 @@ func enter(run_seed: int = 0) -> void:
 	bag.clear()
 	cased.clear()
 	visited_rooms.clear()
-	premium = 0
 	depth = 0
 	# Every NEW run starts at the top. A restored snapshot bypasses `enter()`;
 	# allowing this path to start on floor 7 would make the forge optional
@@ -284,7 +270,6 @@ func snapshot() -> Dictionary:
 		"depth": depth,
 		"bag": bag.duplicate(),
 		"cased": cased.duplicate(),
-		"premium": premium,
 		"kills": kills,
 		"magic": Game.magic,
 		"stamina": Game.stamina,
@@ -317,7 +302,6 @@ func restore(saved: Dictionary) -> bool:
 	seed_used = int(saved.get("seed_used", 0))
 	level = maxi(int(saved.get("level", 1)), 1)
 	depth = maxi(int(saved.get("depth", 0)), 0)
-	premium = maxi(int(saved.get("premium", 0)), 0)
 	kills = maxi(int(saved.get("kills", 0)), 0)
 	Game.magic = clampi(int(saved.get("magic", Game.max_magic)), 0, Game.max_magic)
 	Game.stamina = clampf(float(saved.get("stamina", Game.max_stamina)),
@@ -459,21 +443,6 @@ func extract() -> bool:
 ## and exempting the forge from it would quietly delete the reason to leave.
 func bank_components() -> Dictionary:
 	var moved: Dictionary[StringName, int] = {}
-	# The premium's share has to be measured against the bag as it stands NOW --
-	# `_premium_share` divides by `base_value()`, and by the time the components
-	# are out of the bag that denominator is a different number. Measure first,
-	# move second.
-	var leaving := 0
-	for id: StringName in bag:
-		if not ItemDb.is_component(id):
-			continue
-		var def := ItemDb.get_def(id)
-		if def != null:
-			leaving += def.value * int(bag[id])
-	if leaving <= 0:
-		return moved
-	var share := _premium_share(leaving)
-
 	for id: StringName in bag.keys():
 		if not ItemDb.is_component(id):
 			continue
@@ -482,13 +451,8 @@ func bank_components() -> Dictionary:
 		bag.erase(id)
 		Game.add_component(id, n)
 	_case_trim()
-
-	# Heat is paid on what you sweep, and a component you swept hot was worth
-	# more to carry. It banked as gold-equivalent nothing, so its share of the
-	# pot leaves with it -- otherwise the remaining merchandise would carry heat
-	# it never earned and the vendor would pay for it.
-	premium = maxi(0, premium - share)
-	Bus.bag_changed.emit(bag, bag_value())
+	if not moved.is_empty():
+		Bus.bag_changed.emit(bag, bag_value())
 	return moved
 
 
@@ -500,12 +464,6 @@ func bank_components() -> Dictionary:
 ## keeps it as a flag rather than an inventory row (see its note on `recover`),
 ## which is why nothing is added anywhere here -- the id leaving the bag and the
 ## flag going up ARE the same event.
-##
-## No premium arithmetic, unlike `bank_components`. A relic never earned a share
-## of the heat pot -- `RelicPickup` collects at 1.0 and there is no such thing as
-## a hot relic -- and `_premium_share` already divides by the merchandise half of
-## the bag, so taking the relic out leaves every other line's share exactly where
-## it was.
 func bank_relics() -> Dictionary:
 	var moved: Dictionary[StringName, int] = {}
 	for id: StringName in bag.keys():
@@ -544,11 +502,10 @@ func relic_toll() -> int:
 ## the smallest answer that is not a dice roll.
 ##
 ## The case's contents are handled EXACTLY as an extraction handles the bag, one
-## call short: components in it go to the bench, ingredients stay in the bag to be
-## sold, and the heat premium follows the merchandise that survived. What is not
-## repeated is `bank_relics` -- a relic cannot be in the case (`case_fits`), so on
-## a death every relic you were carrying is still down there, which is the
-## paragraph below.
+## call short: components in it go to the bench and ingredients stay in the bag
+## to be sold. What is not repeated is `bank_relics` -- a relic cannot be in the
+## case (`case_fits`), so on a death every relic you were carrying is still down
+## there, which is the paragraph below.
 ##
 ## **A relic in the bag is NOT destroyed here** (docs/GDD.md §3). Nothing is set
 ## and nothing needs to be: the held flag was never raised, so `RelicDb.held()`
@@ -573,15 +530,6 @@ func die() -> void:
 		if n > 0:
 			lost[id] = n
 	var lost_value := _value_of(lost)
-	# Measured before the pot is split, because `_premium_share` divides by the
-	# bag as it stands and the bag is about to be nine slots smaller.
-	var lost_hot := _premium_share(_base_of(lost) - _relic_toll_of(lost))
-
-	# The heat premium follows the merchandise. What the floor kept takes its
-	# share of the pot with it and the case keeps the rest -- the same
-	# proration `sell()` and `bank_components` do, because it is the same rule:
-	# heat is earned per gold of loot and it cannot outlive the loot.
-	premium = maxi(0, premium - lost_hot)
 	bag.clear()
 	bag.merge(kept)
 	# The case survives the death holding exactly what it held; it is the bag
@@ -592,7 +540,7 @@ func die() -> void:
 	# is the ONE place a component survives a death, and it survives because the
 	# player packed it, which is the decision §3.1 exists to create.
 	var banked := bank_components()
-	_end_summary(false, lost, lost_value, banked, 0, kept, lost_hot)
+	_end_summary(false, lost, lost_value, banked, 0, kept)
 	in_dungeon = false
 	Game.end_well_fed_trip()
 	# Dying is a way of leaving the dungeon, so the bar comes back the same way it
@@ -623,14 +571,13 @@ func die() -> void:
 ## Freeze what the run looked like, for `RunEndScreen`.
 ##
 ## Called by `die()` and `extract()` as their FIRST act, before either starts
-## dismantling the run -- the bag, the premium pot, the floor number and the
-## in_dungeon flag are all about to change, and every one of them is on the
-## receipt. The screen does not draw until a frame or two later (Flow holds on
-## the killing blow first), by which point reading `Run` live would report the
-## state of a player standing in the garrison.
+## dismantling the run -- the bag, the floor number and the in_dungeon flag are
+## all about to change, and every one of them is on the receipt. The screen does
+## not draw until a frame or two later (Flow holds on the killing blow first), by
+## which point reading `Run` live would report the state of a player standing in
+## the garrison.
 func _end_summary(extracted: bool, contents: Dictionary, value: int,
-		banked: Dictionary, fee: int, kept: Dictionary = {},
-		hot: int = -1) -> void:
+		banked: Dictionary, fee: int, kept: Dictionary = {}) -> void:
 	var pending_ids: Array[StringName] = []
 	for id: StringName in pending_field_observations:
 		pending_ids.append(id)
@@ -651,11 +598,6 @@ func _end_summary(extracted: bool, contents: Dictionary, value: int,
 		# bag, same as everything else in it (see `bank_components`).
 		"banked": banked.duplicate(),
 		"value": value,
-		# The heat riding on `contents` -- not the pot, which on a death has
-		# already been split between the case and the floor by the time this runs.
-		# An extraction passes -1 and means the whole of it, because the whole bag
-		# is what came back.
-		"premium": premium if hot < 0 else hot,
 		"fee": fee,
 		"kills": kills,
 		"level": level,
@@ -672,14 +614,9 @@ func _end_summary(extracted: bool, contents: Dictionary, value: int,
 ## untouched until the Rope-Drum is recorded and 0.20 after, so there is no `if`
 ## here and never should be. A caller that wrote `if RelicDb.donated(...)` would
 ## be the unlock implemented twice, and the next tuning pass would move one copy.
-## The Cold Ledger (`EchoDb.COLD_LEDGER`) is the one term here that is not a
-## relic: it charges on `base_value()` instead of `bag_value()`, so Heat's stamp
-## rides home untaxed. It is the only Echo that cuts GDD §2's central coupling
-## and it is MEANT to be strong -- it dies with the run and it cost a slot, which
-## is the whole reason found power is allowed to exist (`docs/PUZZLES.md` §6.2).
 func extract_cost() -> int:
-	var taxed := base_value() if has_echo(EchoDb.COLD_LEDGER) else bag_value()
-	return maxi(EXTRACT_MIN, int(round(taxed * RelicDb.extract_rate(EXTRACT_RATE))))
+	return maxi(EXTRACT_MIN, int(round(
+		bag_value() * RelicDb.extract_rate(EXTRACT_RATE))))
 
 
 ## What actually leaves the purse: the toll, or everything you have, whichever is
@@ -724,19 +661,13 @@ func can_extract() -> bool:
 ## is the two things that are not: **asking whether one is held**, and **the
 ## moment it goes quiet**.
 
-## True while this Echo is in the bag. The one membership test; twelve sites read
-## it and none of them touches `bag` directly.
+## True while this Echo is in the bag. The one membership test; callers read it
+## and none of them touches `bag` directly.
 func has_echo(id: StringName) -> bool:
 	return bag.get(id, 0) > 0
 
 
 ## The Echo's tuning number if it is held, `fallback` if it is not.
-##
-## **This is how a bent rule reads at its site.** `Heat` asks
-## `Run.echo(EchoDb.HELD_NOTE, 0.0)` and multiplies; nothing anywhere writes
-## `if Run.has_echo(...) : window = 4.0`, because a number inlined at the site is
-## a number `EchoDb`'s table no longer owns and §6.2's last paragraph is about
-## exactly that. `has_echo` is for the on/off rules, which have no number at all.
 func echo(id: StringName, fallback: float = 0.0) -> float:
 	return EchoDb.value_of(id) if has_echo(id) else fallback
 
@@ -758,10 +689,6 @@ func echoes_held() -> Dictionary:
 ## not survive the run. Home, garrison or death — it goes quiet"*
 ## (`docs/PUZZLES.md` §6), and GDD pillar 4 is why -- permanence is bought, never
 ## found, so a boon that outlived the walk home would be a found permanent.
-##
-## No premium arithmetic, exactly as `bank_relics` has none: an Echo is worth 0
-## gold, so it never earned a share of the heat pot and `_premium_share`'s
-## denominator does not move when it leaves.
 ##
 ## `die()` needs no equivalent -- the whole bag goes there anyway.
 func bank_echoes() -> Dictionary:
@@ -807,13 +734,7 @@ func _on_room_entered(_room_id: StringName) -> void:
 
 ## Put `count` of `id` in the bag. Returns how many actually fit -- a full bag
 ## is a real event the caller should show, not an error to swallow.
-##
-## `heat_mult` is what the chain was worth when this was swept off the floor
-## (LootMote carries it; see Heat). Anything above 1.0 lands in `premium`. It is
-## a parameter rather than a read of Heat.multiplier() because the mote's heat is
-## the heat it was KILLED at, cooling on the floor -- by the time you reach it
-## the live chain may be hotter or dead, and neither is what this pickup is worth.
-func collect(id: StringName, count: int = 1, heat_mult: float = 1.0) -> int:
+func collect(id: StringName, count: int = 1) -> int:
 	var def := ItemDb.get_def(id)
 	if def == null or count <= 0:
 		return 0
@@ -825,10 +746,6 @@ func collect(id: StringName, count: int = 1, heat_mult: float = 1.0) -> int:
 		taken += 1
 
 	if taken > 0:
-		var bonus := int(round(def.value * taken * (maxf(heat_mult, 1.0) - 1.0)))
-		if bonus > 0:
-			premium += bonus
-			Bus.heat_banked.emit(bonus)
 		Bus.bag_changed.emit(bag, bag_value())
 		Bus.loot_gained.emit(id, taken)
 	if taken < count:
@@ -1044,10 +961,6 @@ func _case_trim() -> void:
 ## player selected. The region is authoritative: dropping a loose stack cannot
 ## reach the packed count of the same id, while dropping a packed stack removes
 ## that same count from both `cased` and the containing bag total.
-##
-## The returned multiplier carries this slice's proportional Heat premium back
-## onto the ordinary world pickup. Recollecting it therefore rounds through the
-## same `collect` arithmetic instead of minting a second premium.
 func drop_stack(id: StringName, requested_count: int,
 		from_case: bool) -> Dictionary[StringName, Variant]:
 	var dropped: Dictionary[StringName, Variant] = {}
@@ -1061,9 +974,6 @@ func drop_stack(id: StringName, requested_count: int,
 		return dropped
 
 	var n: int = mini(requested_count, available)
-	var base := 0 if RelicDb.is_relic(id) or def.value <= 0 else def.value * n
-	var share := _premium_share(base)
-	var heat_mult := 1.0 + float(share) / float(base) if base > 0 else 1.0
 	var have: int = bag.get(id, 0)
 	if n >= have:
 		bag.erase(id)
@@ -1076,11 +986,9 @@ func drop_stack(id: StringName, requested_count: int,
 		else:
 			cased[id] = packed - n
 	_case_trim()
-	premium = maxi(0, premium - share)
 	Bus.bag_changed.emit(bag, bag_value())
 	dropped[&"id"] = id
 	dropped[&"count"] = n
-	dropped[&"heat_mult"] = heat_mult
 	return dropped
 
 
@@ -1088,14 +996,9 @@ func drop_stack(id: StringName, requested_count: int,
 ## actually taken, which is 0 when the bag is short -- the caller decides whether
 ## that is a beep or a sentence.
 ##
-## The premium share goes with them, exactly as it does in `sell()`. Heat is
-## earned per gold of merchandise; take merchandise out of the bag by any door
-## and the pot has to shrink with it, or the stacks that are left would inherit
-## a bonus they never earned and the vendor would pay for arrows.
-##
 ## The fletching calls this, and so does `steal_slot` below. It is on Run rather
-## than on Fletching because the bag's bookkeeping -- the erase, the premium, the
-## signal -- is Run's and nobody else's, and a second writer of `bag` is how the
+## than on Fletching because the bag's bookkeeping -- the erase and the signal --
+## is Run's and nobody else's, and a second writer of `bag` is how the
 ## two halves of a total start to disagree.
 func consume(id: StringName, count: int = 1) -> int:
 	var have: int = bag.get(id, 0)
@@ -1105,8 +1008,6 @@ func consume(id: StringName, count: int = 1) -> int:
 	if def == null:
 		return 0
 	var n: int = mini(count, have)
-	premium -= _premium_share(def.value * n)
-	premium = maxi(premium, 0)
 	if n >= have:
 		bag.erase(id)
 	else:
@@ -1137,9 +1038,9 @@ func consume(id: StringName, count: int = 1) -> int:
 ##    only one of these there is" is a sentence this game must never produce.
 ##
 ## The removal goes through `consume` like every other door out of the bag, so
-## the heat premium follows the merchandise and `bag_changed` fires once. A slot
-## is up to one stack (`stack_of`), which is the same unit `slots_used` counts
-## in -- steal a 20-deep pile of shards and you lose the pile, not the cell.
+## `bag_changed` fires once. A slot is up to one stack (`stack_of`), which is the
+## same unit `slots_used` counts in -- steal a 20-deep pile of shards and you
+## lose the pile, not the cell.
 func steal_slot() -> Dictionary:
 	return _take_slot(true)
 
@@ -1255,30 +1156,22 @@ func is_full() -> bool:
 	return slots_used() >= Game.bag_slots
 
 
-## What the vendor would pay for everything in the bag, heat included. This is
-## THE number: the HUD headline, the extraction fee, and the vendor's SELL
-## EVERYTHING line are all this function, which is why the premium is folded in
-## here rather than bolted onto each of them.
+## The flat catalogue value of everything in the bag. This is THE number: the
+## HUD headline, the extraction fee, and the vendor's SELL EVERYTHING line all
+## begin here.
 func bag_value() -> int:
-	return base_value() + premium
+	return base_value()
 
 
-## The same bag at flat, un-lit prices. Only the premium arithmetic needs this.
+## The bag at flat catalogue prices.
 func base_value() -> int:
 	return _base_of(bag)
 
 
-## What an arbitrary slice of the bag is worth, heat included -- the figure the
-## receipt prints over a column.
-##
-## Split out of `bag_value()` the day the bag started ending a run in two pieces
-## (`die()`): what the floor kept and what the case brought home are each a
-## sub-bag, and each has to carry its own share of the same pot. Passing `bag`
-## itself gives exactly `bag_value()`, which is the check that this is one
-## arithmetic and not two.
+## What an arbitrary slice of the bag is worth -- the figure the receipt prints
+## over a column.
 func _value_of(slice: Dictionary) -> int:
-	var flat := _base_of(slice)
-	return flat + _premium_share(flat - _relic_toll_of(slice))
+	return _base_of(slice)
 
 
 func _base_of(slice: Dictionary) -> int:
@@ -1301,9 +1194,8 @@ func _relic_toll_of(slice: Dictionary) -> int:
 	return total
 
 
-## What one stack is worth, carrying its share of the premium. The vendor screen
-## prices its lines with this so the row and the gold that lands agree; a line
-## that said 72 and paid 91 reads as a bug however welcome the extra is.
+## What one stack is worth. The vendor screen prices its lines with this so the
+## row and the gold that lands agree.
 ##
 ## **Zero for a relic**, which is the whole of "no relic sells" as a number: the
 ## row draws 0 and `sell()` below refuses the press. A relic still weighs on
@@ -1320,28 +1212,12 @@ func line_value(id: StringName) -> int:
 	if def == null or not bag.has(id) or RelicDb.is_relic(id):
 		return 0
 	var base := def.value * int(bag[id])
-	return _merchandise_sale_price(base, _premium_share(base))
+	return _merchandise_sale_price(base)
 
 
-func _merchandise_sale_price(base: int, premium_share: int) -> int:
-	return int(round(float(base + premium_share)
+func _merchandise_sale_price(base: int) -> int:
+	return int(round(float(base)
 		* RelicDb.vendor_price_mult() * Game.warmth_sell_mult()))
-
-
-## The premium riding on `base` gold of flat value. Rounded down at the last
-## stack so repeated partial sells can never pay out more premium than exists.
-##
-## The denominator is the MERCHANDISE half of the bag, relics taken off. Heat is
-## earned per gold of sellable loot; a relic earned none of it and cannot carry
-## any away, so leaving its weight in the divisor would quietly shrink every real
-## stack's share for as long as one was in the bag.
-func _premium_share(base: int) -> int:
-	if premium <= 0 or base <= 0:
-		return 0
-	var whole := base_value() - relic_toll()
-	if whole <= 0:
-		return 0
-	return mini(premium, int(round(premium * float(base) / float(whole))))
 
 
 func bag_count() -> int:
@@ -1366,14 +1242,14 @@ func sell_all() -> int:
 	return sell_ids(ids)
 
 
-## What selling every stack named by `ids` will pay, including the exact share
-## of the current heat premium and the live vendor multiplier.
+## What selling every stack named by `ids` will pay with the live vendor
+## multiplier.
 func sale_value(ids: Array[StringName]) -> int:
 	var sold := _sale_slice(ids)
 	if sold.is_empty():
 		return 0
 	var base := _base_of(sold)
-	return _merchandise_sale_price(base, _premium_share(base))
+	return _merchandise_sale_price(base)
 
 
 ## Atomically sell the explicit id set. Run owns the bag bookkeeping; callers
@@ -1383,13 +1259,11 @@ func sell_ids(ids: Array[StringName]) -> int:
 	if sold.is_empty():
 		return 0
 	var base := _base_of(sold)
-	var share := _premium_share(base)
-	var paid := _merchandise_sale_price(base, share)
+	var paid := _merchandise_sale_price(base)
 	if paid <= 0:
 		return 0
 	for id: StringName in sold:
 		bag.erase(id)
-	premium = maxi(0, premium - share)
 	_case_trim()
 	Game.add_gold(paid)
 	Bus.bag_changed.emit(bag, bag_value())
@@ -1426,13 +1300,9 @@ func sell(id: StringName, count: int = -1) -> int:
 		return 0
 	var n: int = have if count < 0 else mini(count, have)
 	var base := def.value * n
-	# Prorated, and taken out of the pot in the same breath: sell half the bag
-	# and half the heat you earned goes with it.
-	var share := _premium_share(base)
 	# A lit square pays more for the same stack. Unconditional -- `vendor_price_mult`
 	# is 1.0 until the Pillar-Shard is recorded.
-	var paid := _merchandise_sale_price(base, share)
-	premium -= share
+	var paid := _merchandise_sale_price(base)
 
 	if n >= have:
 		bag.erase(id)

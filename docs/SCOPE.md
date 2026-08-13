@@ -16,8 +16,9 @@ unauthorised.
 | Enemy kinds in rotation | **9** |
 | New monster models | **0** |
 | Dungeon kits | **1**, used in four tints |
-| Usable items | **6** |
-| Right-hand ring stops | **6** |
+| Usable items | **5** |
+| Right-hand ring stops | **5** |
+| Workings | **2**: Burst and Ballast |
 | Kit wheel slots | **8** |
 | New gameplay mechanics | **4**: working, puzzle, daily-life loop, authored raid |
 | Locked doors | **8** |
@@ -27,14 +28,14 @@ unauthorised.
 | Puzzle combinators | **9** |
 | Enemy behaviours | **8**, with four currently committed |
 | Added dungeon graph edges | **1 per floor** |
-| Blessings | **12** |
-| Relics | **12** |
+| Blessings | **5** |
+| Relics | **11** |
 | Garrison NPCs | **6**: the existing five plus one Vyr Builder |
 | Authored build quests | **1**: West Gate Bolt-Thrower |
 | Authored defensive structures | **1**: West Gate Bolt-Thrower |
 | Authored raid occurrences | **1**, with no scheduler |
 | Player stats | **5** |
-| Upgrade tracks | **26**: the existing 23 plus 3 one-rank Field Notes doctrines |
+| Upgrade tracks | **25**: the existing 23 plus 2 one-rank Field Notes doctrines |
 | Armour pieces | **4** |
 | Jewelry slots | **4** |
 | Armour or jewelry art | **0** |
@@ -61,7 +62,7 @@ Well Fed state. This consumes the existing daily-life-loop count; it is not a
 fifth gameplay mechanic and does not raise any other cap.
 
 The Field Notes amendment adds one finite, non-convertible permanent currency
-and three one-rank doctrine tracks. It adds no item, pickup, UI screen, NPC,
+and two one-rank doctrine tracks. It adds no item, pickup, UI screen, NPC,
 stat category, dialogue tree or repeatable system. The exact five-observation,
 five-note boundary is owned by [FIELD_NOTES.md](FIELD_NOTES.md).
 
@@ -88,7 +89,7 @@ Two bounded proofs are authorised:
 - Field Notes implementation under
   [issue #112](https://github.com/Metatransformer/awakening/issues/112) is
   authorised within [FIELD_NOTES.md](FIELD_NOTES.md): five fixed first-time
-  Cistern observations, five total debrief-awarded notes and three one-rank
+  Cistern observations, five total debrief-awarded notes and two one-rank
   doctrines costing two notes each. Its dedicated human test is
   [design-tests/FIELD_NOTES_PROOF.md](design-tests/FIELD_NOTES_PROOF.md).
 
@@ -129,7 +130,7 @@ list.
 - Joinable factions, character creation, races, classes, or skill trees.
 - Farming, hunting, mining, cooking systems, mounts, romance, fishing gear or
   collections, profession expansion, or a housing economy.
-- A spell school, spell levels, a fourth working, or a seventh ring stop.
+- A spell school, spell levels, a third working, or a sixth ring stop.
 - Procedural bosses, a second dungeon kit, or new monster models.
 - Relics as random drops, sellable relics, or permanent loss of a unique relic.
 - Level-scaled enemies, underground healing drops, dungeon-accessible storage,

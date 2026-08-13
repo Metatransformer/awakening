@@ -28,10 +28,6 @@ const ARM_TIME := 0.35
 const BOB_SPEED := 2.2
 const BOB_HEIGHT := 0.09
 const SPIN_SPEED := 1.6
-## Magnetism waits out `drop`'s 0.42 s fling tween. Both write global_position,
-## and the tween wins, so a mote that started pulling early would visibly stall
-## for the overlap and then jerk.
-const MAGNET_ARM := 0.45
 
 # --- Why a mote does not light itself ---------------------------------------
 # Every drop in the dungeon rendered as the SAME flat #FFFFFF wedge -- a Bone
@@ -100,10 +96,7 @@ const EMIT_BASE := 0.15
 #    the walk is still a choice. The collision sphere is 0.75 m; a name that
 #    appeared there would appear at the same instant the mote vanished into the
 #    bag, which answers the question after it has been asked. 4.5 m is about a
-#    second and a half of running -- long enough to read one word and veer off
-#    -- and it is exactly the reach the magnet has at a full chain
-#    (`K.HEAT_MAGNET`), so at T3 everything already being dragged to you is also
-#    named.
+#    second and a half of running -- long enough to read one word and veer off.
 #  * **`NAME_MAX`, nearest first.** A killed pack drops several motes inside a
 #    metre or two. The HUD's de-collide only stacks `Hud.CAPTION_STACK_MAX`
 #    rows before it starts dropping captions itself -- and WHICH ones it drops
@@ -157,16 +150,6 @@ var item_id: StringName = &""
 ## floor holding what would not fit — see `_try_take`, which is the same refusal
 ## a single mote already had, counted.
 var count: int = 1
-## What the chain was worth at the instant this came off the corpse. It COOLS on
-## the floor over K.HEAT_COOL_TIME back to 1.0, which is the rule that makes
-## sweeping-while-fighting the mastery move: the loot goes cold whether or not
-## you do, so backing off to be safe is paid for in the only currency the game
-## has. See Heat.
-var heat_mult: float = 1.0
-## Inventory drops are putting already-banked Heat back on the floor, not
-## creating fresh hot loot. Their explicit stamp must round-trip unchanged no
-## matter how long the player leaves it there; ordinary kill drops still cool.
-var _fixed_heat: bool = false
 
 var _def: ItemDef
 var _mesh: MeshInstance3D
@@ -180,24 +163,17 @@ var _named: bool = false
 var _age: float = 0.0
 var _refused: float = 0.0
 var _taken: bool = false
-## Cached for the magnet. Re-fetched whenever it goes invalid, which it does on
-## every scene change -- a mote outlives nothing, but the lookup is per-frame
-## per-mote and a dungeon floor can hold a lot of them.
+## Cached for caption ranking. Re-fetched whenever it goes invalid, which it
+## does on every scene change.
 var _hero: Node3D = null
 
 
 ## Drop one at `at`, with a short arc so it reads as having come off the corpse.
 static func drop(parent: Node, id: StringName, at: Vector3,
-		fling: Vector3 = Vector3.ZERO, n: int = 1,
-		stamped_heat_mult: float = -1.0) -> LootMote:
+		fling: Vector3 = Vector3.ZERO, n: int = 1) -> LootMote:
 	var m := LootMote.new()
 	m.item_id = id
 	m.count = maxi(n, 1)
-	# Stamped at the drop, not read at the pickup. The chain that earned this is
-	# the chain that was live when the thing died. Inventory drops already carry
-	# a measured premium, so their explicit stamp wins over the live chain.
-	m._fixed_heat = stamped_heat_mult >= 0.0
-	m.heat_mult = Heat.multiplier() if stamped_heat_mult < 0.0 else stamped_heat_mult
 	parent.add_child(m)
 	m.global_position = at
 	if fling != Vector3.ZERO:
@@ -325,15 +301,9 @@ func _process(delta: float) -> void:
 	if _taken:
 		return
 
-	# Hot loot spins faster and burns brighter, and both fade as it cools. The
-	# TINT is untouched on purpose: tint is what the thing IS (rarity, and the
-	# glow radius the styleguide hangs on it), and recolouring a Bone Shard gold
-	# because you were on a streak would make the HUD's one honest "look over
-	# here" tell you the wrong thing. Heat changes the ENERGY, not the hue.
-	var hot := heat()
-	var bob := sin(_age * BOB_SPEED * hot) * BOB_HEIGHT
+	var bob := sin(_age * BOB_SPEED) * BOB_HEIGHT
 	_mesh.position.y = 0.28 + bob
-	_mesh.rotation.y += SPIN_SPEED * hot * delta
+	_mesh.rotation.y += SPIN_SPEED * delta
 	_light.position.y = 0.3 + bob
 
 	# Before the refusal branch below returns: a mote the bag would not take is
@@ -350,43 +320,18 @@ func _process(delta: float) -> void:
 		_refused = maxf(0.0, _refused - delta)
 		var p := 0.5 + 0.5 * sin(_age * 14.0)
 		_mat.emission = Pal.RUST.lerp(_def.tint if _def != null else Pal.BONE, 1.0 - p)
-		# Both ramps are rebased on EMIT_BASE rather than on the old 0.9. They used
-		# to top out at 2.9 and 2.5, which was inaudible: the surface was already
-		# clipped at rest, so "hot" and "refused" both looked exactly like "there".
-		# A refusal that reads has to start from a mote that is NOT white.
+		# Rebased on EMIT_BASE rather than on the old 0.9. The old ramp was
+		# inaudible because the surface was already clipped at rest. A refusal that
+		# reads has to start from a mote that is NOT white.
 		_mat.emission_energy_multiplier = EMIT_BASE + p * 0.55
 		return
 
-	if hot > 1.0:
-		_mat.emission_energy_multiplier = EMIT_BASE + (hot - 1.0) * 0.45
-		_light.light_energy = 1.1 + (hot - 1.0) * 1.4
-
 	if _age < ARM_TIME:
 		return
-	_magnetise(delta)
 	for b in get_overlapping_bodies():
 		if b.is_in_group(&"player"):
 			_try_take()
 			return
-
-
-## What this is worth right now: the heat it was killed at, decaying to base over
-## K.HEAT_COOL_TIME. Also drives the glow, so "that one is still hot" is a thing
-## you can see across a room rather than a number you have to remember.
-func heat() -> float:
-	if heat_mult <= 1.0:
-		return 1.0
-	if _fixed_heat:
-		return heat_mult
-	# The Slow Fade (`EchoDb.SLOW_FADE`): motes never cool, so a stamped
-	# multiplier holds until you sweep it and a chain can be spent on fighting
-	# instead of on tidying (`docs/PUZZLES.md` §6.1, row 3). The mote still has to
-	# be picked up -- the Echo bends the CLOCK, not the walk.
-	if Run.has_echo(EchoDb.SLOW_FADE):
-		return heat_mult
-	var t: float = clampf(_age / K.HEAT_COOL_TIME, 0.0, 1.0)
-	return lerpf(heat_mult, 1.0, t)
-
 
 ## Is this one of the motes wearing its name right now?
 ##
@@ -439,35 +384,13 @@ func _show_name(on: bool) -> void:
 	if _cap != null:
 		_cap.visible = on
 
-
-## Drag toward the hero while the chain is lit. This is the change that makes a
-## chain survivable: without it the loop is kill, halt, hoover, and the window is
-## gone before you have picked up what you earned. The pull is a POSITION nudge,
-## not a force -- the mote is an Area3D with no body, and the existing overlap
-## test then takes it exactly as if you had walked over it.
-func _magnetise(delta: float) -> void:
-	var reach := Heat.magnet_range()
-	if reach <= 0.0 or _age < MAGNET_ARM:
-		return
-	if _hero == null or not is_instance_valid(_hero):
-		_hero = get_tree().get_first_node_in_group(&"player") as Node3D
-		if _hero == null:
-			return
-	var to := _hero.global_position - global_position
-	to.y = 0.0
-	var d := to.length()
-	if d > reach or d < 0.01:
-		return
-	global_position += to / d * K.HEAT_MAGNET_SPEED * delta
-
-
 ## Walked over. **A partial pickup leaves the remainder on the floor** rather
 ## than swallowing it: `Run.collect` answers how many actually fit, and a mote
 ## carrying a stolen slot into a bag with one cell free would otherwise delete
 ## the rest of the stack at the moment of recovery — the exact loss the player
 ## just killed something to undo.
 func _try_take() -> void:
-	var got := Run.collect(item_id, count, heat())
+	var got := Run.collect(item_id, count)
 	if got >= count:
 		_taken = true
 		taken.emit(item_id)

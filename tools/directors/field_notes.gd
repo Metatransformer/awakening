@@ -51,9 +51,9 @@ func _definition_and_producers() -> void:
 	var observations: Array[StringName] = FieldNotesDb.OBSERVATION_IDS
 	var doctrines: Array[StringName] = FieldNotesDb.DOCTRINE_IDS
 	_ck("A0 exactly five observation ids", observations.size() == 5)
-	_ck("A1 exactly three doctrine ids", doctrines.size() == 3)
+	_ck("A1 exactly two doctrine ids", doctrines.size() == 2)
 	_ck("A2 observation ids are unique", _unique_count(observations) == 5)
-	_ck("A3 doctrine ids are unique", _unique_count(doctrines) == 3)
+	_ck("A3 doctrine ids are unique", _unique_count(doctrines) == 2)
 
 	var defined_observations: int = 0
 	for id: StringName in observations:
@@ -73,12 +73,12 @@ func _definition_and_producers() -> void:
 				and int(row.get("cost", 0)) == 2 \
 				and int(row.get("ranks", 0)) == 1:
 			defined_doctrines += 1
-	_ck("A5 every doctrine has a two-note, one-rank definition (%d/3)"
-		% defined_doctrines, defined_doctrines == 3)
+	_ck("A5 every doctrine has a two-note, one-rank definition (%d/2)"
+		% defined_doctrines, defined_doctrines == 2)
 	var all_ids: Array[StringName] = observations.duplicate()
 	all_ids.append_array(doctrines)
-	_ck("A6 all eight ids are globally distinct",
-		_unique_count(all_ids) == 8)
+	_ck("A6 all seven ids are globally distinct",
+		_unique_count(all_ids) == 7)
 
 	_ck("A7 gate_1 maps to the gate-cycle observation",
 		FieldNotesDb.observation_for_puzzle(&"gate_1")
@@ -230,8 +230,7 @@ func _save_round_trip(rig) -> void:
 		Run.in_dungeon and _same_ids(_pending_ids(), saved_pending))
 	_ck("C7 doctrine ranks survived save/load",
 		FieldNotesDb.doctrine_rank(FieldNotesDb.ROPE_DRILL_ID) == 1
-		and FieldNotesDb.doctrine_rank(FieldNotesDb.MEASURED_BREATH_ID) == 0
-		and FieldNotesDb.doctrine_rank(FieldNotesDb.SWEEP_PATTERN_ID) == 0)
+		and FieldNotesDb.doctrine_rank(FieldNotesDb.MEASURED_BREATH_ID) == 0)
 
 	# Replay an id that was already permanent into the loaded debrief. It must
 	# neither enter pending nor appear beside the two genuinely new loaded ids.
@@ -265,7 +264,6 @@ func _doctrine_economy_and_effects() -> void:
 	Game.award_field_observations(FieldNotesDb.OBSERVATION_IDS)
 	var rope_line: Dictionary = _doctrine_line(FieldNotesDb.ROPE_DRILL_ID)
 	var breath_line: Dictionary = _doctrine_line(FieldNotesDb.MEASURED_BREATH_ID)
-	var sweep_line: Dictionary = _doctrine_line(FieldNotesDb.SWEEP_PATTERN_ID)
 	_ck("D0 the finite authored supply starts at five notes",
 		Game.field_notes == 5 and Game.awarded_field_observations.size() == 5)
 	_ck("D1 Rope Drill buys through FieldNotesDb.buy()",
@@ -278,10 +276,6 @@ func _doctrine_economy_and_effects() -> void:
 		and Game.field_notes == 1)
 	_ck("D4 a repeat purchase is refused",
 		not FieldNotesDb.buy(rope_line) and Game.field_notes == 1)
-	_ck("D5 the third doctrine is refused without overspending",
-		not FieldNotesDb.buy(sweep_line)
-		and FieldNotesDb.doctrine_rank(FieldNotesDb.SWEEP_PATTERN_ID) == 0
-		and Game.field_notes == 1)
 
 	# Each effect gets a clean upgrade store so no other doctrine can make the
 	# before/after reading pass accidentally. The economy state is restored below.
@@ -291,34 +285,19 @@ func _doctrine_economy_and_effects() -> void:
 	Game.upgrades[FieldNotesDb.ROPE_DRILL_ID] = 1
 	var rope_after: float = rope.channel_time()
 	rope.free()
-	_ck("D6 EscapeRope public channel is exactly 1.2 -> 1.0 seconds",
+	_ck("D5 EscapeRope public channel is exactly 1.2 -> 1.0 seconds",
 		_close(rope_before, 1.2) and _close(rope_after, 1.0))
 
 	_reset_state()
 	var regen_before: float = Game.stamina_regen()
 	Game.upgrades[FieldNotesDb.MEASURED_BREATH_ID] = 1
 	var regen_after: float = Game.stamina_regen()
-	_ck("D7 Game.stamina_regen is exactly five percent faster",
+	_ck("D6 Game.stamina_regen is exactly five percent faster",
 		regen_before > 0.0 and _close(regen_after, regen_before * 1.05))
 
-	_reset_state()
-	Game.upgrades[FieldNotesDb.SWEEP_PATTERN_ID] = 1
-	Heat.tier = 0
-	var cold_base: float = float(K.HEAT_MAGNET[0])
-	var cold_range: float = Heat.magnet_range()
-	Heat.tier = FieldNotesDb.WARM_HEAT_TIER
-	var warm_base: float = float(K.HEAT_MAGNET[FieldNotesDb.WARM_HEAT_TIER])
-	var warm_range: float = Heat.magnet_range()
-	_ck("D8 Sweep Pattern leaves magnet range unchanged below Warm",
-		_close(cold_range, cold_base))
-	_ck("D9 Sweep Pattern adds exactly 0.5 m at Warm and above",
-		_close(warm_range, warm_base + 0.5))
-	Heat.reset()
-
-	# The legitimate economy cannot own all three at once. Buy each in an
-	# isolated two-note case instead, then inspect the same groups() contract the
-	# real ladder consumes. That proves every authored row's completed state
-	# without inventing an impossible six-note save.
+	# Buy each doctrine in an isolated two-note case, then inspect the same
+	# groups() contract the real ladder consumes. That proves every authored
+	# row's completed state independently.
 	var funding: Array[StringName] = [
 		FieldNotesDb.FIRST_DESCENT_DEBRIEF_ID,
 		FieldNotesDb.CISTERN_GATE_CYCLE_SOLVED_ID,
@@ -345,21 +324,20 @@ func _doctrine_economy_and_effects() -> void:
 				completed_cases += 1
 		if _same_ids(represented, FieldNotesDb.DOCTRINE_IDS):
 			represented_cases += 1
-	_ck("D10 all three doctrine tracks remain represented after each purchase",
-		represented_cases == 3)
-	_ck("D11 each purchased track completes at line=-1 with exactly one rank",
-		completed_cases == 3)
+	_ck("D7 both doctrine tracks remain represented after each purchase",
+		represented_cases == 2)
+	_ck("D8 each purchased track completes at line=-1 with exactly one rank",
+		completed_cases == 2)
 
 	# Put back the state whose economics D1-D5 proved before leaving the case.
 	_reset_state()
 	Game.award_field_observations(FieldNotesDb.OBSERVATION_IDS)
 	FieldNotesDb.buy(_doctrine_line(FieldNotesDb.ROPE_DRILL_ID))
 	FieldNotesDb.buy(_doctrine_line(FieldNotesDb.MEASURED_BREATH_ID))
-	_ck("D12 the two-of-three economy proof remains intact after effect probes",
+	_ck("D9 both-doctrine economy proof remains intact after effect probes",
 		Game.field_notes == 1
 		and FieldNotesDb.doctrine_rank(FieldNotesDb.ROPE_DRILL_ID) == 1
-		and FieldNotesDb.doctrine_rank(FieldNotesDb.MEASURED_BREATH_ID) == 1
-		and FieldNotesDb.doctrine_rank(FieldNotesDb.SWEEP_PATTERN_ID) == 0)
+		and FieldNotesDb.doctrine_rank(FieldNotesDb.MEASURED_BREATH_ID) == 1)
 
 
 # --- E. Rendered proof at 1280x720 -----------------------------------------
@@ -437,11 +415,11 @@ func _rendered_ui(rig) -> void:
 	_ck("E14 header, service kicker and balance all say Field Notes",
 		board_text.has("Field Notes") and board_text.has("FIELD NOTES")
 		and board_text.has("5 Field Notes"))
-	_ck("E15 exactly the three authored doctrine tracks are visible",
+	_ck("E15 exactly the two authored doctrine tracks are visible",
 		_same_ids(row_ids, FieldNotesDb.DOCTRINE_IDS)
-		and board._ladder != null and board._ladder.count() == 3)
+		and board._ladder != null and board._ladder.count() == 2)
 	_ck("E16 every authored doctrine shows its two-note cost",
-		correct_costs == 3)
+		correct_costs == 2)
 	var band_cells: Array = board._band_cells()
 	var currency_cell: Dictionary = band_cells[0] if not band_cells.is_empty() else {}
 	var currency_icon: String = String(currency_cell.get("icon", ""))
@@ -461,7 +439,6 @@ func _rendered_ui(rig) -> void:
 func _reset_state() -> void:
 	Game.reset()
 	Run.reset()
-	Heat.reset()
 
 
 func _settle_end(rig) -> void:

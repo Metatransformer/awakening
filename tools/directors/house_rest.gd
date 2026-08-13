@@ -8,8 +8,8 @@ extends RefCounted
 ##      yard, clear of the relic ring, with two interactables in it that
 ##      `Prompt` can tell apart from four metres away;
 ##   2. the locker takes a stack out of the bag and gives it back, and both
-##      directions go through `Run` — the bag's slot count and the heat premium
-##      move with the goods instead of being left behind;
+##      directions go through `Run` — the bag's slot count and flat value move
+##      with the goods instead of being left behind;
 ##   3. a full locker REFUSES, in words, instead of eating the stack;
 ##   4. **what is on the shelf survives `Run.enter()`**, which is the whole
 ##      reason the locker exists: the bag is cleared at the top of every run and
@@ -83,7 +83,7 @@ func _built(rig, garrison: Garrison) -> bool:
 			absf(p.x) < hx and absf(p.z) < hz)
 
 	# Clear of the relic ring. `Garrison._build_relic_props` is tuned so that at
-	# least one lamp is in frame from anywhere in the yard, and the twelve are
+	# least one lamp is in frame from anywhere in the yard, and the eleven are
 	# evenly spaced for exactly that reason — a building that swallowed one
 	# would break the claim quietly, in the one system whose whole job is to be
 	# noticed.

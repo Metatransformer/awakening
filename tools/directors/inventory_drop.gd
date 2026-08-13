@@ -10,10 +10,6 @@ const ITEM := &"iron_scrap"
 const CASE_COUNT := 36
 const HOLD_COUNT := 6
 const TOTAL_COUNT := CASE_COUNT + HOLD_COUNT
-## Seven shares cleanly across 756 base value: the six-piece hold cell carries
-## exactly one premium, so the removal and recollection arithmetic are visible
-## as exact integers rather than hidden behind a zero-premium control.
-const PREMIUM := 7
 
 var _out: String = ""
 
@@ -90,8 +86,9 @@ func run(rig: Variant) -> void:
 
 	var total_before := Run.bag_count()
 	var base_before := Run.base_value()
-	var premium_before := Run.premium
 	var cased_before := Run.in_case(ITEM)
+	_check(rig, Run.bag_value() == base_before,
+		"B6 carried value is exactly the flat catalogue value")
 	var hero_at := hero.global_position
 	var forward := K.plane(-hero.global_transform.basis.z).normalized()
 	await rig.tap([&"ui_accept"])
@@ -108,13 +105,12 @@ func run(rig: Variant) -> void:
 			"C3 the handoff spawned exactly one ordinary LootMote"):
 		return
 	var mote: LootMote = motes[0]
-	var removed_premium: int = premium_before - Run.premium
 	var removed_base: int = def.value * HOLD_COUNT
-	var expected_mult := 1.0 + float(removed_premium) / float(removed_base)
 	_check(rig, mote.item_id == ITEM and mote.count == HOLD_COUNT,
 		"C4 the mote carries the selected id and displayed count")
-	_check(rig, is_equal_approx(mote.heat_mult, expected_mult),
-		"C5 the mote carries the removed stack's exact Heat multiplier")
+	_check(rig, Run.bag_value() == base_before - removed_base
+		and Run.bag_value() == Run.base_value(),
+		"C5 dropping removes exactly the stack's flat catalogue value")
 
 	await rig.wait_seconds(0.55)
 	var planar := K.plane(mote.global_position - hero_at)
@@ -129,16 +125,19 @@ func run(rig: Variant) -> void:
 	_check(rig, absf(mote.global_position.y - hero_at.y) < 0.08,
 		"C8 the mote landed at floor level instead of floating")
 	await _capture(rig, "inventory_drop_landed.png")
-	await rig.wait_seconds(K.HEAT_COOL_TIME + 0.25)
-	_check(rig, is_equal_approx(mote.heat(), expected_mult),
-		"C9 an inventory premium remains stamped while the ordinary pickup waits")
+	await rig.wait_seconds(0.75)
+	_check(rig, is_instance_valid(mote) and mote.item_id == ITEM
+		and mote.count == HOLD_COUNT and Run.bag_value() == Run.base_value(),
+		"C9 the ordinary pickup waits without changing its count or flat value")
 
 	var recollected := await _walk_to_mote(rig, scene, hero, mote, total_before)
 	_check(rig, recollected, "D0 real movement walked the Hero back over the mote")
-	_check(rig, Run.bag_count() == total_before and Run.base_value() == base_before,
-		"D1 recollection restored the count and total base value")
-	_check(rig, Run.premium == premium_before,
-		"D2 recollection restored the carried premium without minting")
+	_check(rig, Run.bag_count() == total_before and Run.base_value() == base_before
+		and Run.bag_value() == base_before,
+		"D1 recollection restored the count and exact flat value")
+	_check(rig, Run.in_case(ITEM) == cased_before
+		and Run.in_hold(ITEM) == HOLD_COUNT,
+		"D2 recollection restored the hold without changing the protected count")
 	await rig.wait_seconds(0.35)
 	_check(rig, _motes(scene).is_empty(),
 		"D3 the collected ordinary pickup left no duplicate mote")
@@ -180,12 +179,9 @@ func _prepare(rig: Variant, scene: Node, menu: PauseMenu) -> void:
 	await rig.wait_frames(4)
 	if not Run.in_dungeon:
 		Run.enter(166)
-	Heat.reset()
 	Run.bag.clear()
 	Run.cased.clear()
-	Run.premium = 0
 	var taken: int = Run.collect(ITEM, TOTAL_COUNT)
-	Run.premium = PREMIUM
 	Bus.bag_changed.emit(Run.bag, Run.bag_value())
 	_check(rig, taken == TOTAL_COUNT, "setup put the full deterministic stack in the bag")
 	await rig.wait_frames(4)

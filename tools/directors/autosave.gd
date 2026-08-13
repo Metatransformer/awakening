@@ -74,13 +74,15 @@ func run(rig) -> void:
 	# Collection fills the document case first by design; move four into the hold
 	# so the fixture proves both regions survive rather than assuming an empty case.
 	Run.unstow(&"bone_shard", 4)
-	Run.premium = 17
 	Run.kills = 3
 	Game.magic = maxi(Game.max_magic - 1, 0)
 	Game.stamina = 13.5
 	_check(rig, "B3 the test bag and case were established",
 		Run.bag.get(&"bone_shard", 0) == 6 and Run.cased.get(&"bone_shard", 0) == 2)
 	_check(rig, "B4 the populated dungeon save writes", Saves.save(0))
+	var saved_run: Dictionary = _data(0).get("run", {}) as Dictionary
+	_check(rig, "B4a the run snapshot stores flat loot with no premium field",
+		not saved_run.has("premium") and Run.bag_value() == Run.base_value())
 
 	var wanted_seed := Run.seed_used
 	var wanted_level := Run.level
@@ -103,10 +105,10 @@ func run(rig) -> void:
 		bool(dest.get("run_restored", false)) and bool(dest.get("in_dungeon", false)))
 	_check(rig, "C2 seed, floor and depth survive the read",
 		Run.seed_used == wanted_seed and Run.level == wanted_level and Run.depth == wanted_depth)
-	_check(rig, "C3 bag, case, premium and kills survive the read",
+	_check(rig, "C3 bag, case and kills survive the read at flat value",
 		Run.bag.get(&"bone_shard", 0) == 6
 		and Run.cased.get(&"bone_shard", 0) == 2
-		and Run.premium == 17 and Run.kills == 3)
+		and Run.kills == 3 and Run.bag_value() == Run.base_value())
 	_check(rig, "C3b magic and stamina do not refill on a dungeon load",
 		Game.magic == wanted_magic and is_equal_approx(Game.stamina, wanted_stamina))
 	_check(rig, "C4 visited room ids survive the read", Run.has_visited_room(room_id))

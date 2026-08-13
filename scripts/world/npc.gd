@@ -273,7 +273,7 @@ static var LOOKS := {
 	# stall between him and the hero turned the one person who speaks first in the
 	# game into a fifth shopkeeper you happened to be parked in front of.
 	#
-	# The twelve lamps outside are what says this counter is different, and they
+	# The eleven lamps outside are what says this counter is different, and they
 	# say it better with nothing in front of him. `Garrison._build_compound_people`
 	# is the
 	# other half: with no counter to step back behind, he is placed where he

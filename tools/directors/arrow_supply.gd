@@ -291,7 +291,6 @@ func _shoot_bundle(rig, stage: Node3D, cam: Camera3D, out: String) -> void:
 ## from the bag and give to the quiver, and it has to refuse when it cannot.
 func _check_fletching() -> void:
 	Run.bag.clear()
-	Run.premium = 0
 	Game.arrows = 0
 
 	if Fletching.can_fletch():

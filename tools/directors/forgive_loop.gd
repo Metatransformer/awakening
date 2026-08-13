@@ -15,8 +15,8 @@ extends RefCounted
 ## What it claims, in the order it proves them:
 ##
 ##   A  **The document case** (GDD §3.1). Three of the twelve slots come home.
-##      Nine still die, a relic will not fit in it, and the heat premium is
-##      split between the two halves rather than following the body.
+##      Nine still die, a relic will not fit in it, and retained loot keeps its
+##      flat catalogue value.
 ##   B  The pouch DRAWS the case as the top of the bag, and A moves a stack
 ##      across the line in either direction.
 ##   C  **The receipt's second column.** A death shows what the floor kept,
@@ -125,7 +125,6 @@ func _case(rig) -> void:
 		if Run.in_hold(id) > 0:
 			lost[id] = Run.in_hold(id)
 	var bench_before := Game.component_count(&"whetstone_grit")
-	var hot := Run.premium
 
 	Run.die()
 	await _settle(rig)
@@ -145,13 +144,10 @@ func _case(rig) -> void:
 		_ck("A17 a packed component reached the bench",
 			Game.component_count(&"whetstone_grit")
 				== bench_before + int(kept[&"whetstone_grit"]))
-	# Heat is earned per gold of loot and cannot outlive the loot, so the pot is
-	# prorated rather than following the body wholesale.
-	print("FORGIVE heat before=%d after=%d" % [hot, Run.premium])
-	_ck("A18 the heat premium was split, not kept whole",
-		Run.premium <= hot and Run.premium >= 0)
 
 	var summary: Dictionary = Run.summary
+	_ck("A18 death keeps only flat value and emits no premium summary field",
+		Run.bag_value() == Run.base_value() and not summary.has("premium"))
 	_ck("A19 the summary carries the kept column",
 		summary.has("kept") and summary.has("kept_value"))
 	_ck("A20 and it is exactly what the case held",

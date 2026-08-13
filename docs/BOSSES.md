@@ -939,7 +939,7 @@ coin flip. A non-default `stun_time` at `burst_cast.gd`'s one call site would ha
 to be about 4.5 s, against `K.PARRY_STAGGER`'s **0.95** — the largest opening the
 game sells, and the one the player pays real risk for — and it would apply to
 every body the Burst touches on every floor. **No Echo fills the gap either:**
-`EchoDb` has twelve rows and not one touches a crowd, and the nearest thing to it
+`EchoDb` has five rows and not one touches a crowd, and the nearest thing to it
 (`QUIET_ROOM`, which freezes the first body in a room on entry) is keyed to
 `Bus.room_entered` and never fires for a mid-fight summon. Writing one would be a
 new mechanic, which is `docs/SCOPE.md` §1's `New mechanics 2` — the row §4.2 names
@@ -1529,7 +1529,7 @@ gets its own director on that pattern — `boss_foundry.gd`, `boss_choir.gd`,
     three candidates (`K.BOMB_DAMAGE` is `[oot]` and global, `K.BURST_KNOCKBACK`
     at the top of the scale is still a coin flip worth ~1 s, and a `stun_time`
     that bought the window would be four and a half `K.PARRY_STAGGER`s for one
-    charge). **No Echo fills the gap either** — `EchoDb` has twelve rows and not
+    charge). **No Echo fills the gap either** — `EchoDb` has five rows and not
     one of them touches a crowd; `QUIET_ROOM` freezes the first body in a *room*
     on entry, off `Bus.room_entered`, which a mid-fight summon never emits.
     Frames:

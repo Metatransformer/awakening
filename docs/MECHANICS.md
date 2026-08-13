@@ -27,7 +27,6 @@ interfaces belong to [CONTRACT.md](CONTRACT.md).
 | Ranged and item answers | Is distance, armour, a group, or room geometry worth spending a prepared tool on? | [ITEMS.md](ITEMS.md), [PUZZLES.md](PUZZLES.md) |
 | Enemy grammar | Can I read the wind-up, committed beat, recovery, formation, and disengagement route? | [BESTIARY.md](BESTIARY.md) |
 | Boss grammar | What authored fight rule must I learn, and when does mastery open a permanent route or verb? | [BOSSES.md](BOSSES.md) |
-| Heat tempo | Do I chase the next kill and cooling loot, or protect health and let the chain fall? | [METAGAME.md](METAGAME.md) |
 | Mercy | Do I enable bounded resistance after repeated deaths without changing encounters or rewards? | [GDD.md](GDD.md), [CONTRACT.md](CONTRACT.md) |
 
 Combat uses quarter-heart damage through one health path. Attacks have readable
@@ -47,16 +46,16 @@ mechanics in this map.
 | Two hand loadouts | Which prepared left- and right-hand pairing answers the next room? | [CONTRACT.md](CONTRACT.md) |
 | Rings and kit wheel | Which owned item do I make quickly reachable without increasing capacity? | [CONTRACT.md](CONTRACT.md) |
 | Sword, shield, bow, and hookshot | Do I commit to close combat, active defence, ranged precision, or changing distance? | [ITEMS.md](ITEMS.md) |
-| Workings | Is a charge worth destruction, preserving Heat, or sacrificing carried value for safety? | [ITEMS.md](ITEMS.md) |
+| Workings | Is a charge worth destruction or sacrificing carried value for safety? | [ITEMS.md](ITEMS.md) |
 | Arrows and charges | Do I buy, craft, find, conserve, or spend a finite trip supply? | [METAGAME.md](METAGAME.md) |
 | Bottles and draughts | Which finite heal or timed effect do I prepare, carry, and consume? | [METAGAME.md](METAGAME.md) |
 | Rations | Is the room safe enough to risk slow, interruptible recovery? | [METAGAME.md](METAGAME.md) |
 | Relics | Is a unique, exposed, unsellable discovery worth the slot and extraction cost? | [ITEMS.md](ITEMS.md) |
-| Echoes | Which temporary rule bend is worth a bag slot for this run? | [PUZZLES.md](PUZZLES.md) |
+| Blessings | Which temporary rule bend is worth a bag slot for this run? | [PUZZLES.md](PUZZLES.md) |
 
-[ITEMS.md](ITEMS.md) is the catalogue owner. It defines the six usable-item
+[ITEMS.md](ITEMS.md) is the catalogue owner. It defines the five usable-item
 roles, relics, stocks, and what deliberately is not an item. This map does not
-duplicate each item, Echo, relic, recipe, or numerical cap.
+duplicate each item, Blessing, relic, recipe, or numerical cap.
 
 ## Run, risk, and extraction
 
@@ -65,7 +64,6 @@ duplicate each item, Echo, relic, recipe, or numerical cap.
 | Finite bag | Which stack earns scarce space, and what do I visibly leave behind? | [METAGAME.md](METAGAME.md) |
 | Document case | Which eligible stacks deserve the three protected cells? | [METAGAME.md](METAGAME.md) |
 | Reward lanes | Do I want safe gold, saleable ingredients, bench components, or a unique artifact consequence? | [METAGAME.md](METAGAME.md), [ITEMS.md](ITEMS.md) |
-| Heat premium | Do I maintain tempo long enough to collect boosted value before it cools? | [METAGAME.md](METAGAME.md) |
 | Change floors | Is another floor worth carrying current exposure deeper, or should I retrace the same live trip toward the entrance? | [METAGAME.md](METAGAME.md) |
 | Ordinary Escape Rope | Can I create enough safety to commit to the hold, channel, and known fee? | [METAGAME.md](METAGAME.md) |
 | Entrance extraction | Is walking back to floor 1's up stair preferable to paying the same settlement through the portable rope? | [METAGAME.md](METAGAME.md) |
@@ -149,6 +147,6 @@ The separate Field Notes question is pending in
 [design-tests/FIELD_NOTES_PROOF.md](design-tests/FIELD_NOTES_PROOF.md), with the
 bounded system owned by [FIELD_NOTES.md](FIELD_NOTES.md). Its implementation is
 authorised under issue #112: five first-time observations, five total debrief
-awards and three one-rank doctrines, with no repeatable faucet or new screen.
+awards and two one-rank doctrines, with no repeatable faucet or new screen.
 Neither implementation proves its human hypothesis. Observation, criteria and
 eventual decisions stay in the dedicated design tests.

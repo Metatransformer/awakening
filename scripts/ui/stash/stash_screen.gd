@@ -604,7 +604,7 @@ func _move(direction: int, count: int) -> void:
 		# The other order, for the same reason from the other side: `collect`
 		# already refuses what will not fit and reports how much did, so the
 		# shelf is debited by the answer rather than by the question.
-		moved = Run.collect(id, want2, 1.0)
+		moved = Run.collect(id, want2)
 		if moved <= 0:
 			_refused("THE BAG IS FULL")
 			return

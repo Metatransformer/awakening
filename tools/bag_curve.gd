@@ -24,7 +24,7 @@ extends SceneTree
 ## the generator's shape changes, the reads at the top of `_floor` are what to
 ## re-check.
 ##
-## Three readings per floor, because one number would hide the argument:
+## Two readings per floor, because one number would hide the argument:
 ##
 ##   SWEPT   what a player who walks over everything is holding. The bag fills
 ##           with whatever fell first and then refuses the good stuff -- there is
@@ -34,7 +34,6 @@ extends SceneTree
 ##           floors 1..N. Nobody plays this well; it needs perfect foresight
 ##           about which motes to step around. So it is an UPPER BOUND on careful
 ##           play, which is what a threshold argument actually needs.
-##   HOT     BEST plus the heat premium a strong chain stamps on body loot.
 
 ## Runs per floor. 400 is enough that the BEST median moves by single digits
 ## between seeds; the tails want the count.
@@ -43,13 +42,6 @@ const SEEDS := 400
 ## `Dungeon.chest_chance`, which is `@export` there rather than const, so this is
 ## a copy. It is the one number here a scene could override.
 const CHEST_CHANCE := 0.55
-
-## What a strong chain is worth on the half of the loot that falls off bodies.
-## Heat tier 2 is x1.60 and tier 3 x2.20 (`K.HEAT_TIER_MULT`), motes cool over 6 s
-## back toward x1.00 (`K.HEAT_COOL_TIME`), and chest loot is swept between chains
-## rather than during one -- so a sustained Hot run banks well under the headline
-## multiplier. 1.4 is deliberately generous to the case being argued against.
-const HEAT_ON_BODIES := 1.4
 
 var _game: Node
 var _run: Node
@@ -122,7 +114,6 @@ func _curve(slots: int, title: String) -> void:
 	# (`Run.descend_floor`). Floor 3's number is floors 1 + 2 + 3.
 	var swept: Array = [[], [], [], []]
 	var best: Array = [[], [], [], []]
-	var hot: Array = [[], [], [], []]
 
 	for s in SEEDS:
 		var rng := RandomNumberGenerator.new()
@@ -131,36 +122,28 @@ func _curve(slots: int, title: String) -> void:
 		_run.enter(1000 + s)
 		# Everything that has fallen so far this run, for the BEST reading.
 		var pool: Dictionary = {}
-		var body_pool: Dictionary = {}
 
 		for level in [1, 2, 3, 4]:
 			_run.level = level
 			var fell := _floor(level, rng)
 			for id: StringName in fell["all"]:
 				pool[id] = int(pool.get(id, 0)) + int(fell["all"][id])
-			for id: StringName in fell["bodies"]:
-				body_pool[id] = int(body_pool.get(id, 0)) + int(fell["bodies"][id])
 			# SWEPT: hand the motes to the real bag, in the order they fell.
 			for id: StringName in fell["order"]:
 				_run.collect(id)
 			swept[level - 1].append(_run.bag_value())
-			var b := _best_bag(pool, slots)
-			best[level - 1].append(b["value"])
-			hot[level - 1].append(int(b["value"])
-				+ _hot_bonus(b["taken"], body_pool, pool))
+			best[level - 1].append(_best_bag(pool, slots))
 
 	for i in 4:
-		print("BAGCURVE floor %d  swept med=%4d p90=%4d | best med=%4d p90=%4d | hot med=%4d p90=%4d max=%4d"
+		print("BAGCURVE floor %d  swept med=%4d p90=%4d | best med=%4d p90=%4d max=%4d"
 			% [i + 1, _med(swept[i]), _pct(swept[i], 0.90),
-				_med(best[i]), _pct(best[i], 0.90),
-				_med(hot[i]), _pct(hot[i], 0.90), _pct(hot[i], 1.0)])
+				_med(best[i]), _pct(best[i], 0.90), _pct(best[i], 1.0)])
 	for i in 4:
-		print("BAGCURVE floor %d  swept[%s]  best[%s]  hot[%s]"
-			% [i + 1, _tiers(swept[i]), _tiers(best[i]), _tiers(hot[i])])
+		print("BAGCURVE floor %d  swept[%s]  best[%s]"
+			% [i + 1, _tiers(swept[i]), _tiers(best[i])])
 
 
-## One floor's worth of motes. Returns the multiset that fell (`all`), the half
-## of it that fell off bodies (`bodies` -- the half heat can stamp), and the flat
+## One floor's worth of motes. Returns the multiset that fell (`all`) and the
 ## ordered list a sweeping player walks over (`order`).
 func _floor(level: int, rng: RandomNumberGenerator) -> Dictionary:
 	var room_count: int = _floors.rooms(level)
@@ -186,7 +169,6 @@ func _floor(level: int, rng: RandomNumberGenerator) -> Dictionary:
 			deepest = i
 
 	var all: Dictionary = {}
-	var bodies: Dictionary = {}
 	var order: Array[StringName] = []
 
 	for i in dist.size():
@@ -203,7 +185,6 @@ func _floor(level: int, rng: RandomNumberGenerator) -> Dictionary:
 				var id: StringName = _db.roll(enemy_table, rng)
 				order.append(id)
 				all[id] = int(all.get(id, 0)) + 1
-				bodies[id] = int(bodies.get(id, 0)) + 1
 		# The deepest room always has one (the `deep_chest` anchor on an authored
 		# floor, the plain branch otherwise); every other room rolls for it.
 		if i == deepest or rng.randf() < CHEST_CHANCE:
@@ -211,7 +192,7 @@ func _floor(level: int, rng: RandomNumberGenerator) -> Dictionary:
 				var id: StringName = _db.roll(chest_table, rng)
 				order.append(id)
 				all[id] = int(all.get(id, 0)) + 1
-	return {"all": all, "bodies": bodies, "order": order}
+	return {"all": all, "order": order}
 
 
 func _kind(level: int, room_dist: int, rng: RandomNumberGenerator) -> StringName:
@@ -225,9 +206,8 @@ func _kind(level: int, room_dist: int, rng: RandomNumberGenerator) -> StringName
 ## exact here: a slot of an item is worth `value * min(left, stack)`, which is
 ## non-increasing in the number of slots already given to that item, so taking
 ## the best available slot each time cannot be beaten.
-func _best_bag(pool: Dictionary, slots: int) -> Dictionary:
+func _best_bag(pool: Dictionary, slots: int) -> int:
 	var left: Dictionary = pool.duplicate()
-	var taken: Dictionary = {}
 	var value := 0
 	for _s in slots:
 		var pick := &""
@@ -248,23 +228,8 @@ func _best_bag(pool: Dictionary, slots: int) -> Dictionary:
 		var d = _db.get_def(pick)
 		var n: int = mini(int(left[pick]), d.stack)
 		left[pick] = int(left[pick]) - n
-		taken[pick] = int(taken.get(pick, 0)) + n
 		value += gain
-	return {"value": value, "taken": taken}
-
-
-## What Heat adds to a bag whose body loot was swept warm. Chest loot is not
-## stamped here: you open a chest between chains, not during one.
-func _hot_bonus(taken: Dictionary, body_pool: Dictionary, pool: Dictionary) -> int:
-	var bonus := 0.0
-	for id: StringName in taken:
-		var total: int = int(pool.get(id, 0))
-		if total <= 0:
-			continue
-		var body_share := float(int(body_pool.get(id, 0))) / float(total)
-		var d = _db.get_def(id)
-		bonus += float(d.value) * float(taken[id]) * body_share * (HEAT_ON_BODIES - 1.0)
-	return int(round(bonus))
+	return value
 
 
 func _tiers(a: Array) -> String:

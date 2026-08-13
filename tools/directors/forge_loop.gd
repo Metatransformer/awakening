@@ -55,7 +55,7 @@ func run(rig) -> void:
 		print("FORGE FAIL -- %d check(s) failed" % _fails)
 
 
-## The ladders are now RATIONED by two of the twelve relics: the smith knows
+## The ladders are now RATIONED by two of the eleven relics: the smith knows
 ## rung 1 from the start, rung 2 after the Tally-Ledger and the rest after the
 ## Imperium Anvil-Plate (`RelicDb.forge_rungs_known()`, GDD §6.2 relics 1 and 2).
 ## Every D-beat below is written about a FULLY CLIMBED ladder -- "the finished
@@ -593,7 +593,6 @@ func _descend(rig) -> void:
 func _sweep(rig) -> void:
 	var hero: Node3D = rig.get_nodes_in_group(&"player")[0]
 	Run.bag.clear()
-	Run.premium = 0
 	Bus.bag_changed.emit(Run.bag, 0)
 	await rig.wait_frames(4)
 

@@ -24,7 +24,7 @@ Legend of Zelda: Ocarina of Time (N64, 1998)**, in Godot 4.7, Forward+.
 - Camera behind and above the hero; **Z-targeting / lock-on** is the centre of
   the whole design — combat, camera, and movement all change mode when it's on.
 - WASD + mouse **and** full controller support, equivalently.
-- Sword, shield, bow, hookshot, and the three workings (`docs/GDD.md` §6.5).
+- Sword, shield, bow, hookshot, and the two workings (`docs/ITEMS.md`).
 - **One cyclic, key-locked intro dungeon** ending in a boss.
 
 **The bar is `refs/`.** Real Ocarina of Time screenshots in `refs/screens/`, the
@@ -263,7 +263,6 @@ These nine facts are the ones clones get wrong. Build to them:
 | `Bus` | `scripts/autoload/event_bus.gd` | sideways peer→peer signals |
 | `Game` | `scripts/autoload/game_state.gd` | hearts, magic, keys, items, flags |
 | `Run` | `scripts/autoload/run_state.gd` | the current delve; **after `Game`** — it spends and grants gold |
-| `Heat` | `scripts/autoload/heat.gd` | the kill chain and what it is worth; **after `Game`** (it refunds stamina) and **after `Run`** (no chain outside the dungeon) |
 | `Settings` | `scripts/autoload/settings.gd` | volumes, video, binds, and their persistence |
 | `Saves` | `scripts/autoload/save_game.gd` | slots |
 | `Music` | `scripts/autoload/music.gd` | picks the track and crossfades it; **after `Bus`** |
@@ -929,7 +928,7 @@ The D-pad does not hold items. It **steps rings**, and each direction owns one:
 | Button | Action | Does |
 |---|---|---|
 | dpad ← (`weapon_prev`, key `1`) | `Game.cycle_weapon(-1)` | step the RIGHT HAND back through the weapons you own |
-| dpad → (`weapon_next`, key `3`) | `Game.cycle_weapon(1)` | step it forward — sword, bow, hookshot, and the three workings |
+| dpad → (`weapon_next`, key `3`) | `Game.cycle_weapon(1)` | step it forward — sword, bow, hookshot, and the two workings |
 | dpad ↓ (`item_next`, key `4`) | `Game.cycle_item(1)` | step the SELECTED BOTTLE |
 | dpad ↑ (`loadout_swap`, key `2`) | `Game.swap_loadout()` | swap to the alternate set — both hands at once |
 
@@ -950,15 +949,15 @@ Ring is the shape now, one direction per ring instead of one direction per slot.
 The **left hand** is not on the D-pad, deliberately: ↑ swaps the pair, and the
 place to edit a pair is the screen built for it.
 
-**The weapon ring's ceiling is SIX stops, and it is a design constraint rather
-than an implementation limit.** Sword, bow, hookshot and the three workings
-(`docs/GDD.md` §6.5) fill it exactly. The argument above is the whole reason —
+**The weapon ring's ceiling is FIVE stops, and it is a design constraint rather
+than an implementation limit.** Sword, bow, hookshot and the two workings fill
+it exactly. The argument above is the whole reason —
 bindable slots were deleted because a ring you can *count* beats a binding you
 have to remember, and that argument expires the moment the ring is long enough
-that you stop counting and start hunting. Six is where a player still knows that
+that you stop counting and start hunting. Five is where a player still knows that
 Burst is "→ twice" without looking at the cluster.
 
-So: **a seventh stop costs a sixth.** `docs/SCOPE.md` §1 carries this as a row in
+So: **a sixth stop costs an existing stop.** `docs/SCOPE.md` carries this as a row in
 the frozen manifest and §4.2 as a debt, because the pressure will not arrive as a
 request for a new system — it will arrive as one more spell that is "only a row",
 and on that argument it is a row, and the row is the problem.
@@ -986,7 +985,7 @@ Eight slots. Hold `kit_wheel`, aim with the right stick or the mouse, and the
 
 | | |
 |---|---|
-| Slots | `Game.WHEEL_SLOTS` = **8**. A player can own ten bindable things (six ring stops + four bottles), so the wheel is deliberately short of the set — a wheel with room for everything is a hotbar you never curate. |
+| Slots | `Game.WHEEL_SLOTS` = **8**. A player can own nine bindable things (five ring stops + four bottles), so the wheel is deliberately short of the set — a wheel with room for everything is a hotbar you never curate. |
 | What may go on one | Anything `Game.wheel_bindable()` accepts: a `RIGHT_POOL` armament, or a `bottle_N` token from `Game.bottle_id()`. Not the left hand. |
 | Routing | `Game.wheel_select()`, off the id alone: a bottle moves `item_selected`, anything else fills the right hand of the live set. One `if`, one place. |
 | Auto-bind | `Game.wheel_auto_bind()`, called from `grant()` and `add_bottle()`. Lowest free slot; a full wheel refuses and **evicts nobody**. |
@@ -1400,7 +1399,7 @@ move.** A `lines()` written bare inside `Catalogue.groups()` binds to
 the same no-virtual-dispatch trap as `craft_verb` below. The screen holds the
 subclass handle, so the call dispatches there and only there. This was not
 hypothetical: `RelicDb` took the contract at its word, overrode `lines()` and
-nothing else, and the Lanternkeeper's counter drew a **blank left pane** — twelve
+nothing else, and the Lanternkeeper's counter drew a **blank left pane** — eleven
 rows in `_rows`, a detail pane describing them, and no board. The screen's
 "nothing here" label keys off the BOARD for the same reason: a pane with no cells
 on it says so, whatever `lines()` claims.
@@ -1446,7 +1445,7 @@ opposite of what it is about to do.
 
 A third, `"tally": "✓"`, is what a **free** line puts on its cell where a priced
 one puts its price — `cost == 0` prints no price column, because a board reading
-`0 ◇` twelve times says nothing twelve times. The Lanternkeeper's is the ladder's
+`0 ◇` eleven times says nothing eleven times. The Lanternkeeper's is the ladder's
 tick on a relic that is in. It is authored per line and never inferred from
 `remaining() == 0`: that is equally true of a maxed jewel slot, whose free Recut
 row means the exact opposite of done.
@@ -1586,7 +1585,7 @@ permanent fact, and two things have to travel with it:
 ```gdscript
 # scripts/items/item.gd, owned by P5
 class_name Item extends Resource
-@export var id: StringName        # &"bow" &"hookshot" &"burst" &"sustain" &"ballast"
+@export var id: StringName        # &"bow" &"hookshot" &"burst" &"ballast"
 @export var icon: Texture2D
 @export var magic_cost: int       # CHARGES, not mana — the bow's arrow count with
                                   # another name. Bought from the quartermaster's
@@ -1620,7 +1619,7 @@ var loadout: Array[Dictionary] = [
 ]
 var loadout_set: int = PRIMARY
 
-const RIGHT_POOL: Array[StringName] = [&"sword", &"bow", &"hookshot", &"burst"]
+const RIGHT_POOL: Array[StringName] = [&"sword", &"bow", &"hookshot", &"burst", &"ballast"]
 const LEFT_POOL:  Array[StringName] = [&"shield", &"arrow", &""]
 
 func armament(hand: StringName) -> StringName     # what is in that hand, now
@@ -1641,7 +1640,7 @@ dropping the shield to two-hand the sword is a decision, not a broken state.
 `swap_loadout()` has exactly two callers, the button and the screen, for the same
 reason.
 
-**The Burst-Verse is the fourth stop and not a fourth system** (M5, GDD §6.5). A
+**Burst is the fourth stop and not a separate casting system.** A
 working is cast from the right hand like any other armament, so it is a row in
 `RIGHT_POOL`, a row in `ArmamentDb`, and nothing else — no mana, no school, no
 casting layer. Its charges are the bow's arrows with a different noun:
@@ -1826,10 +1825,8 @@ Rules, and each one is load-bearing:
   same reasoning as `stash_add` above.
 - **`case_fits` is the only gate**, and today it says one thing: a relic does
   not fit. When Echoes exist they go here too, not into a second check.
-- **`die()` keeps the case and charges no fee on it.** The heat premium is
-  prorated against what the floor kept (`_premium_share` on the lost stacks,
-  measured *before* `premium` is written) so heat cannot outlive the loot it was
-  earned on.
+- **`die()` keeps the case and charges no fee on it.** Retained counts keep the
+  same flat catalogue value they had before the split.
 
 ### The footlocker — a third pile, and the only one that is finite by design
 
@@ -1854,7 +1851,7 @@ the reason the cap exists.
 Bulk vendor policy stays outside `Run`, but the transaction does not:
 
 ```gdscript
-Run.sale_value(ids: Array[StringName]) -> int  # exact heat-prorated quote
+Run.sale_value(ids: Array[StringName]) -> int  # exact flat-value quote
 Run.sell_ids(ids: Array[StringName]) -> int    # atomic slice sale + both signals
 ```
 
@@ -1870,9 +1867,8 @@ Rules:
   treats the return as success/failure will destroy items, which is the exact
   bug the footlocker was built to fix.
 - **Nothing moves in or out except through `Run.consume` / `Run.collect`.**
-  `StashScreen` never touches `Run.bag`. Slot arithmetic and the heat premium
-  (METAGAME §4.5) live in `run_state.gd` and stowing has to pay the same
-  proration selling does, or the shelf becomes a way to launder heat value.
+  `StashScreen` never touches `Run.bag`. Slot arithmetic and flat item counts
+  live in `run_state.gd`, so partial transfers cannot duplicate or destroy value.
 - **The stash is not cleared by `Run.enter()` and not banked by `extract()`.** It
   has no dungeon-side half at all; that is the point.
 - New on `Bus`: `stash_changed(stock)`, `rested(slot)`.
@@ -2559,7 +2555,7 @@ ArrowBundle.drop(parent, at, count, fling := Vector3.ZERO) -> ArrowBundle
 ```
 
 Arrows live on `Game`, so a bundle grants ammo directly and never touches the
-bag: no slot, no heat, no gold, no extraction fee, and a full bag cannot refuse
+bag: no slot, no gold, no extraction fee, and a full bag cannot refuse
 one. Walk-over, like a mote, with no pick-up button. A full **quiver** refuses
 and the bundle stays lit on the floor rather than vanishing. Chests
 (`Chest.arrow_chance`) and dungeon rooms (`Dungeon.arrow_chance`) place them;
@@ -2597,8 +2593,8 @@ Fletching.cost_line() -> String     # "2/2 Cracked Flint  +  0/2 Bone Shard"
 ```
 
 It spends through `Run.consume(id, n)`, which is the **only** writer of the bag
-besides `collect`/`sell` — the premium share leaves with what it takes, exactly
-as a sale does. `ShopDb.FLETCH` presents it as one repeatable named row on
+besides `collect`/`sell` — the consumed count and its flat value leave together.
+`ShopDb.FLETCH` presents it as one repeatable named row on
 Brannoc's existing `UpgradeLadder` board. The line carries `holds: false`, so it
 is a TAP despite having `parts`; its recipe column reads the live bag through
 `ShopDb.part_count()` while normal recipes keep `Catalogue`'s
@@ -3106,10 +3102,11 @@ on the shelf vanishes.
 `Saves.load_slot()` deliberately does **not** change scenes — it restores the
 save data, hands back where the hero belongs and lets `Flow` perform the
 transition. A v10 `run` is one versioned data snapshot, not a scene tree:
-`in_dungeon`, `seed_used`, `level`, `depth`, `bag`, `cased`, the `premium` and
-`kills` counters, current magic/stamina trip budgets, `visited_rooms`, and the
-generator's `rng_state`. The dungeon regenerates from seed plus level before
-`Flow` restores the hero transform.
+`in_dungeon`, `seed_used`, `level`, `depth`, `bag`, `cased`, the `kills` counter,
+current magic/stamina trip budgets, `visited_rooms`, and the generator's
+`rng_state`. Readers ignore the obsolete optional `premium` field in older run
+snapshots. The dungeon regenerates from seed plus level before `Flow` restores
+the hero transform.
 Legacy v4–v9 slots have no snapshot, return to the garrison, and reset `Run`.
 Whoever owns room transitions should set `Saves.current_room` as rooms change.
 

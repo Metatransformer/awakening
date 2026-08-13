@@ -2,8 +2,8 @@ class_name EchoDb
 extends RefCounted
 ## Legacy internal name: the shipped player-facing system is **Blessings**.
 ## These ids and this class stay stable for save/runtime callers while the
-## Votive Court owns how the twelve rules are presented and chosen.
-## The twelve Echoes (`docs/PUZZLES.md` §6), as data and as the one place their
+## Votive Court owns how the five rules are presented and chosen.
+## The five Echoes (`docs/PUZZLES.md` §6), as data and as the one place their
 ## tuning numbers live.
 ##
 ## > **An Echo costs a bag slot, and that is the only thing it costs.**
@@ -30,11 +30,11 @@ extends RefCounted
 ##
 ## ## Where the effects are
 ##
-## **Not here.** This file is a table; the twelve rules are bent at the twelve
+## **Not here.** This file is a table; the five rules are bent at the five
 ## sites that own them, each one asking `Run.echo(...)` for the number. That is
 ## deliberate and it is the same split `BossDb` makes: a central `apply_echoes()`
-## would be a thirteenth place that has an opinion about Heat's window, the
-## extraction fee and the arrow count, and it would drift from all three.
+## would be another place that has an opinion about extraction, carrying and
+## arrow rules, and it would drift from all three.
 ##
 ## The `bends` column names the rule and the site so the next person can find it
 ## without grepping. `docs/PUZZLES.md` §6.2's last paragraph is the reason the
@@ -51,37 +51,29 @@ const PREFIX := "echo_"
 ## choice of three*, one prefab, three sites.
 const OFFER := 3
 
-## The floor `long_chord` is first offered on (§6.1, row 12). It is worth nothing
+## The floor `long_chord` is first offered on. It is worth nothing
 ## unless you have already committed, so offering it on floor 1 would be offering
 ## a blank.
 const LONG_CHORD_FLOOR := 3
 
 
-# --- The twelve ---------------------------------------------------------------
+# --- The five -----------------------------------------------------------------
 ## Ids, spelled once. Nothing outside this file writes one as a literal: a
 ## typo'd StringName is an Echo that is picked up, occupies a slot and bends
 ## nothing, which is the failure mode with no visible symptom (`PuzzleAtoms`
 ## records the same lesson about its eight).
-const HELD_NOTE := &"echo_held_note"
-const ANSWERING_STRIKE := &"echo_answering_strike"
-const SLOW_FADE := &"echo_slow_fade"
-const SECOND_WIND := &"echo_second_wind"
-const BLAZING_TITHE := &"echo_blazing_tithe"
 const UNBROKEN_ROPE := &"echo_unbroken_rope"
-const COLD_LEDGER := &"echo_cold_ledger"
 const DEEP_POCKET := &"echo_deep_pocket"
 const QUIET_ROOM := &"echo_quiet_room"
 const RETURNING_SHAFT := &"echo_returning_shaft"
-const FULL_CUP := &"echo_full_cup"
 const LONG_CHORD := &"echo_long_chord"
 
-## `docs/PUZZLES.md` §6.1, in its own order: five on tempo, five on depth, two on
-## the carrying itself. That split is the design and not an accident of listing
-## (§6.2), so `validate()` checks it.
+## `docs/PUZZLES.md` §6.1, in its own order: four on depth and one on the
+## carrying itself. `validate()` checks that surviving split.
 ##
 ## Row keys:
 ##   `name`   String     — what the pedestal and the pouch call it.
-##   `axis`   StringName — `&"heat"`, `&"depth"` or `&"both"`. §6.2's split, as a
+##   `axis`   StringName — `&"depth"` or `&"both"`. §6.2's split, as a
 ##                         column, so the balance claim is checkable.
 ##   `line`   String     — one sentence, in the player's words, on the stone.
 ##   `bends`  String     — the RULE it bends and the site that reads it. For a
@@ -90,61 +82,18 @@ const LONG_CHORD := &"echo_long_chord"
 ##                         on/off. The site multiplies or compares; nothing here
 ##                         does arithmetic.
 ##   `floor`  int        — the shallowest floor it may be offered on. 1 for
-##                         eleven of them; see `LONG_CHORD_FLOOR`.
+##                         four of them; see `LONG_CHORD_FLOOR`.
 ##
 ## `static var`, not `const`: the rows hold no other class's constants today but
 ## they will the first time one wants a `Pal` hue, and a const Dictionary that
 ## holds one is not a constant expression (`CLAUDE.md` §3).
 static var ECHOES := {
-	# --- How fast: the Heat axis (GDD §2) ------------------------------------
-	HELD_NOTE: {
-		"name": "The Banked Hearth", "axis": &"heat", "floor": 1,
-		"line": "Your Heat chain keeps its longest timing window.",
-		"bends": "K.HEAT_TIER_WINDOW -- `Heat._on_enemy_died` reads tier 1's "
-			+ "window at every tier instead of its own",
-		"value": 1.0,
-	},
-	ANSWERING_STRIKE: {
-		"name": "Stone Answers Iron", "axis": &"heat", "floor": 1,
-		"line": "A blocked blow advances Heat as a kill does.",
-		"bends": "Bus.shield_blocked -- `Heat._on_blocked` advances the chain, "
-			+ "the same wiring that already lets a blocked blow keep it alive",
-		"value": 0.0,
-	},
-	SLOW_FADE: {
-		"name": "What the Water Keeps", "axis": &"heat", "floor": 1,
-		"line": "Dropped loot keeps its Heat until you gather it.",
-		"bends": "K.HEAT_COOL_TIME -- `LootMote.heat()` stops decaying toward 1.0",
-		"value": 0.0,
-	},
-	SECOND_WIND: {
-		"name": "The Parting Breath", "axis": &"heat", "floor": 1,
-		"line": "A kill restores all stamina.",
-		"bends": "K.STAMINA_KILL -- `Heat._on_enemy_died` refunds "
-			+ "`Game.max_stamina`. A rule about kills; the BAR is untouched",
-		"value": 0.0,
-	},
-	BLAZING_TITHE: {
-		"name": "The Final Due", "axis": &"heat", "floor": 1,
-		"line": "At full Heat, every kill leaves one extra drop.",
-		"bends": "`Enemy._drop_loot` rolls one extra mote while `Heat.tier` is "
-			+ "at the top. The top tier finally pays in quantity, not only rate",
-		"value": 1.0,
-	},
-
 	# --- How deep: the space axis (GDD §2) -----------------------------------
 	UNBROKEN_ROPE: {
 		"name": "The Road Holds", "axis": &"depth", "floor": 1,
 		"line": "Taking damage cannot break an extraction.",
 		"bends": "`Hero._on_damaged` stops calling `EscapeRope.cancel()` "
 			+ "(docs/METAGAME.md §5)",
-		"value": 0.0,
-	},
-	COLD_LEDGER: {
-		"name": "The Neighbor's Measure", "axis": &"depth", "floor": 1,
-		"line": "Extraction ignores value added by Heat.",
-		"bends": "`Run.extract_cost()` charges on `base_value()` rather than "
-			+ "`bag_value()`. The one Echo that cuts GDD §2's central coupling",
 		"value": 0.0,
 	},
 	DEEP_POCKET: {
@@ -169,14 +118,7 @@ static var ECHOES := {
 		"value": 1.0,
 	},
 
-	# --- Both axes: the two that are about the Echoes themselves -------------
-	FULL_CUP: {
-		"name": "The Last Harvest", "axis": &"both", "floor": 1,
-		"line": "At full Heat, drinking does not empty the bottle.",
-		"bends": "`Game.drink_bottle` keeps the contents while `Heat.tier` is "
-			+ "at the top",
-		"value": 0.0,
-	},
+	# --- Both axes: the one about the Echoes themselves ----------------------
 	LONG_CHORD: {
 		"name": "The Road Remembers", "axis": &"both", "floor": LONG_CHORD_FLOOR,
 		"line": "Every other blessing stops costing a bag slot.",
@@ -235,7 +177,7 @@ static func floor_of(id: StringName) -> int:
 ## `held` is what the player is already carrying, and it is filtered out for the
 ## obvious reason: a second copy of an on/off rule bends nothing and the slot is
 ## the price. That makes the pool shrink over a run, which is right -- a player
-## who has taken four Echoes is choosing from eight, and by the Chord Gate the
+## who has taken two Echoes is choosing from three, and by the Chord Gate the
 ## offer is genuinely narrow.
 ##
 ## Seeded off `rng` rather than off the global generator so a replayed seed
@@ -268,16 +210,13 @@ static func offer(rng: RandomNumberGenerator, level: int,
 static func validate() -> PackedStringArray:
 	var out := PackedStringArray()
 
-	# `docs/PUZZLES.md` §8 freezes the count at twelve, with the same discipline
-	# as the relics: no thirteenth.
-	if ECHOES.size() != 12:
-		out.append("the pool is %d -- PUZZLES.md §8 freezes it at 12"
+	# The surviving catalogue contains exactly five blessings.
+	if ECHOES.size() != 5:
+		out.append("the pool is %d -- the catalogue contains 5 blessings"
 			% ECHOES.size())
 
-	# §6.2: five push on tempo, five on depth, two on the carrying itself. An
-	# Echo pool that leaned one way would quietly make one of GDD §2's two axes
-	# the real game, and that is the kind of drift a listing hides.
-	var axes := {&"heat": 0, &"depth": 0, &"both": 0}
+	# Four surviving blessings push on depth; one changes carrying itself.
+	var axes := {&"depth": 0, &"both": 0}
 	var seen_names: Dictionary = {}
 	for id in all():
 		var r := row(id)
@@ -285,7 +224,7 @@ static func validate() -> PackedStringArray:
 			out.append("%s: an Echo id must begin with %s" % [id, PREFIX])
 		var axis: StringName = r.get("axis", &"")
 		if not axes.has(axis):
-			out.append("%s: axis %s is not one of heat/depth/both" % [id, axis])
+			out.append("%s: axis %s is not one of depth/both" % [id, axis])
 		else:
 			axes[axis] += 1
 		if String(r.get("line", "")).strip_edges().is_empty():
@@ -310,7 +249,7 @@ static func validate() -> PackedStringArray:
 		elif def.stack != 1:
 			out.append("%s: stacks %d -- an Echo costs a whole slot (§6)"
 				% [id, def.stack])
-	if axes[&"heat"] != 5 or axes[&"depth"] != 5 or axes[&"both"] != 2:
-		out.append("the axes are %d/%d/%d -- §6.2 says 5 heat, 5 depth, 2 both"
-			% [axes[&"heat"], axes[&"depth"], axes[&"both"]])
+	if axes[&"depth"] != 4 or axes[&"both"] != 1:
+		out.append("the axes are %d/%d -- the surviving split is 4 depth, 1 both"
+			% [axes[&"depth"], axes[&"both"]])
 	return out

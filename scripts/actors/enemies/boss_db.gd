@@ -838,7 +838,7 @@ static var MINIBOSSES := {
 		#
 		# Half the boss is the right size for an optional side branch met on the
 		# way past. It is long enough to be a fight and short enough that losing
-		# the Heat chain to it is a real cost rather than a foregone one.
+		# interrupting the route for it is a real cost rather than a foregone one.
 		"health": 24,
 		"arena": {
 			"radius": 7.5,
@@ -871,10 +871,8 @@ static var MINIBOSSES := {
 				# which is also the atom the gate room taught with (the sun
 				# socket is the one T0 atom that asks the player to aim a guard).
 				#
-				# A blocked blow never changes health, so `Heat` never sees a
-				# step-down and the shield is how a chain survives this fight
-				# (`docs/METAGAME.md` §4.5). That is the lesson, and it is taught
-				# by a beat that is generous about it: 1.15 s of tell is the
+				# The shield is the direct answer. That lesson is taught by a beat
+				# that is generous about it: 1.15 s of tell is the
 				# longest overhead in the game.
 				"id": &"wheel_swing", "name": "Wheel-Swing",
 				"tell": {
@@ -1153,11 +1151,8 @@ static var MINIBOSSES := {
 				"weight": 3.0, "min_range": 0.0, "max_range": 16.0,
 			},
 			{
-				# THE THREAT, and §7's line about it is a fact about the game rather
-				# than a feature to build: *it lands as a blow, so it breaks Heat.*
-				# Every blow does (`docs/METAGAME.md` §4.5), which is the point -- the
-				# chain is what makes this optional branch cost something even when it
-				# is won, and nothing in this row has to arrange it.
+				# THE THREAT: it lands as a blow, and the long reach makes this optional
+				# branch cost health or a deliberate guard even when it is won.
 				#
 				# The shield answers this one and does not answer the ring (§4.3's two
 				# beats, two tools), and the 8.0 m gate is what stops the rim from being
@@ -1538,7 +1533,7 @@ static func validate() -> PackedStringArray:
 		# table. The rows themselves stay dependency-free.
 		var relic: StringName = row["drop"]["relic"]
 		if not RelicDb.is_relic(relic):
-			out.append("%s: drops %s, which is not one of the twelve relics"
+			out.append("%s: drops %s, which is not one of the eleven relics"
 				% [id, relic])
 		else:
 			var placed := RelicDb.relic_at(int(row["floor"]), &"boss")

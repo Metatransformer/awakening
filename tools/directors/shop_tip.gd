@@ -242,7 +242,7 @@ func _smith() -> void:
 	await _rig.wait_frames(8)
 
 
-## The Lanternkeeper: twelve relics, four rows, and the bottom-left corner that
+## The Lanternkeeper: eleven relics, four rows, and the bottom-left corner that
 ## card #119 asks to be tested at. Her board is also the one that scrolls.
 func _keeper() -> void:
 	for row in RelicDb.RELICS:

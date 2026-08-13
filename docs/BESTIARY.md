@@ -131,7 +131,7 @@ committed, exactly the way `docs/PUZZLES.md` §2's phase 2 is not committed.
 The **Thief** is the only entry on the list that is not borrowed thinking. GDD §2
 asks *is what I am carrying worth more than the walk back*, and a monster that
 takes a bag slot and runs for the door asks that question **in the middle of a
-fight**, with a real answer on either side. Chase it and you are spending Heat and
+fight**, with a real answer on either side. Chase it and you are spending time and
 stamina on loot you already had; let it go and the run just got cheaper to
 extract.
 

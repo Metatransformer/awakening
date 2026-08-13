@@ -107,8 +107,7 @@ here is read off `docs/GDD.md` §5.2 — no new item exists to serve a puzzle.
 
 The Far Lantern has no verb (GDD §5.2) and never gets one. It is the last door in
 the game and a pure lock, which is the correct shape for a thing that ends Act I.
-Sustain and Ballast are not puzzle verbs — they change tempo and soak, and
-neither manipulates a room.
+Ballast is not a puzzle verb — it changes soak and does not manipulate a room.
 
 ### What each floor may ask for
 
@@ -780,8 +779,8 @@ remainder of the descent, and the favor ends when the run does.
   touch it.
 - **It never moves one of the five stats.** Those are the smith's and the
   jeweller's, and that boundary is what protects GDD §6.6. A Blessing changes a
-  *rule* — Heat's window stops shrinking, the first blow in a room is blocked,
-  motes magnetise from twice as far, a roll leaves a burst behind it.
+  *rule* — extraction cannot be interrupted, common supplies stack deeper, the
+  first enemy in a room is held, or a killing arrow returns.
 - **It does not fit in the document case**, for the same reason a relic does not.
   Moot in practice, since it dies anyway, but write it down before someone asks.
 - **You may refuse it.** A full bag leaves the shrine unspent and the court open,
@@ -799,11 +798,12 @@ remainder of the descent, and the favor ends when the run does.
 slot, against a bag of twelve. A player who accepts every blessing walks deeper
 with more power and less room for anything worth selling. That is the decision.
 
-**Every shrine is a choice of three from a court of six.** The same six votive
-figures stand at every site. Three light from the run RNG and each offers one of
-its two blessings; the three that do not answer remain visible and dark. A/E on
-the shrine opens a lower-screen menu over the live rendered court. All six gods
-stay on the board: answering gods show their offer, silent gods are disabled.
+**Every shrine offers up to three answers from a court of six.** The same six
+votive figures stand at every site. The run RNG chooses among patrons with a
+floor-legal, unheld blessing; patrons with no remaining rule stay visible and
+dark. A/E on the shrine opens a lower-screen menu over the live rendered court.
+All six gods stay on the board: answering gods show their offer, silent gods are
+disabled.
 Choosing one spends the shrine and darkens the others.
 
 The court is intentionally not six matching statues in a tidy domain chart.
@@ -812,11 +812,11 @@ do not share one visual grammar:
 
 | Presence | Votive form | Blessings |
 |---|---|---|
-| **The Lady of the Long Water** | water basin | What the Water Keeps; The Drowned Return |
-| **The Last Guest** | closed door and extinguished lamp | The Parting Breath; The Final Due |
-| **Old Harrow** | crooked spade/scarecrow and growth | The Double Furrow; The Last Harvest |
-| **Old Man Under the Mountain** | sealed cairn | Stone Answers Iron; The Mountain Waits |
-| **The Good Neighbor** | empty chair drawn to a hearth | The Banked Hearth; The Neighbor's Measure |
+| **The Lady of the Long Water** | water basin | The Drowned Return |
+| **The Last Guest** | closed door and extinguished lamp | — |
+| **Old Harrow** | crooked spade/scarecrow and growth | The Double Furrow |
+| **Old Man Under the Mountain** | sealed cairn | The Mountain Waits |
+| **The Good Neighbor** | empty chair drawn to a hearth | — |
 | **The Grey Walker** | roadside cairn and staff | The Road Holds; The Road Remembers |
 
 **Vallen is the seventh physical presence and never part of the roll.** His
@@ -824,7 +824,7 @@ central maker-monument is broken and permanently dark. Athra is not part of the
 ordinary court; a future appearance would be a dangerous exception, not a
 seventh normal option.
 
-### 6.1 The twelve
+### 6.1 The five
 
 The blessing names belong to their gods and rites rather than to one acoustic
 metaphor. The runtime still preserves the original `echo_*` ids and `EchoDb`
@@ -833,63 +833,30 @@ class name as an internal compatibility seam; neither is player-facing.
 Each one **bends a rule the game already runs**, and the rule it bends is named
 so the next person can find it. None of them moves damage, speed, max health,
 max stamina or soak (GDD §6.6) — check the right-hand column before adding a
-thirteenth, because that is the boundary that keeps a found thing from quietly
+sixth, because that is the boundary that keeps a found thing from quietly
 replacing a bought one.
 
-**How fast — the Heat axis (GDD §2)**
-
 | | Blessing | What it bends |
 |---|---|---|
-| 1 | **The Banked Hearth** — Good Neighbor | Heat's window stops shrinking; every tier keeps Warm's leash — `K.HEAT_TIER_WINDOW` |
-| 2 | **Stone Answers Iron** — Old Man | A blow you **block** advances the chain by one, as a kill does (`docs/METAGAME.md` §4.5) |
-| 3 | **What the Water Keeps** — Lady | Motes never cool. A stamped multiplier holds until you sweep it — `K.HEAT_COOL_TIME` |
-| 4 | **The Parting Breath** — Last Guest | A kill refunds the **whole** stamina bar, not `K.STAMINA_KILL` |
-| 5 | **The Final Due** — Last Guest | At Blazing, a killed enemy drops a **second** mote |
+| 1 | **The Road Holds** — Grey Walker | The 1.2 s extraction channel cannot be broken by a blow that lands — `docs/METAGAME.md` §7 |
+| 2 | **The Double Furrow** — Old Harrow | Common-band ingredients stack twice as high. It changes the stack, not the slot count |
+| 3 | **The Mountain Waits** — Old Man | The first enemy in each room is held for a beat |
+| 4 | **The Drowned Return** — Lady | Arrows are recovered from what they kill — `docs/METAGAME.md` §6 |
+| 5 | **The Road Remembers** — Grey Walker | Floor 3+. **Every other blessing in the bag stops taking a slot.** It costs one and refunds the rest, so it matters only after commitment |
 
-**How deep — the space axis (GDD §2)**
+### 6.2 Why these five
 
-| | Blessing | What it bends |
-|---|---|---|
-| 6 | **The Road Holds** — Grey Walker | The 1.2 s extraction channel cannot be broken by a blow that lands — `docs/METAGAME.md` §5 |
-| 7 | **The Neighbor's Measure** — Good Neighbor | The fee is charged on the bag's **base** value; Heat's stamp is not taxed |
-| 8 | **The Double Furrow** — Old Harrow | Common-band ingredients stack twice as high. It changes the stack, not the slot count |
-| 9 | **The Mountain Waits** — Old Man | The first enemy in each room is held for a beat |
-| 10 | **The Drowned Return** — Lady | Arrows are recovered from what they kill — `docs/METAGAME.md` §4.6 |
-
-**Both axes — the two that are about carrying blessings**
-
-| | Blessing | What it bends |
-|---|---|---|
-| 11 | **The Last Harvest** — Old Harrow | A bottle drunk while **Blazing** is not spent |
-| 12 | **The Road Remembers** — Grey Walker | Floor 3+. **Every other blessing in the bag stops taking a slot.** It costs one and refunds the rest, so it matters only after commitment |
-
-### 6.2 Why these twelve and not others
-
-**Five push on tempo, five on depth, two on the carrying itself.** That split is
-the design, not an accident of listing: GDD §2 says the one question has two
-axes, and a blessing pool that leaned one way would quietly make one of those axes
-the real game.
-
-**Number 12 is the one to protect.** The Road Remembers is the only blessing that makes
-the *slot cost* the subject, and it is what stops a pool of twelve small rule
-bends from being twelve flavours of the same shrug. A player who has taken three
-blessings and is offered The Road Remembers on floor 3 has a genuinely hard read on
-whether a fourth floor is coming.
-
-**Number 7 is the one to watch in tuning.** The Neighbor's Measure unpicks the coupling
-GDD §2 calls *the one question asked a second way* — Heat rides in the bag, so
-going fast raises the fee. Cutting that is powerful and it is *meant* to be, but
-it dies with the run and costs a slot, which is the whole reason found power is
-allowed to exist here at all. If it proves too strong, the fix is the floor it is
-offered on, never a percentage on the effect.
+The pool stays on the descent's existing decisions: safe extraction, carrying
+capacity, room entry, finite arrows and the slot price of Blessings themselves.
+The Road Remembers is the one to protect because it makes that slot cost the
+subject rather than adding another unrelated reward channel.
 
 **What was deliberately not written:** nothing that gates, points at, or reveals a
-chest — that is relic #8, the Sounding-Rod (GDD §6.2), and one drop must not do
-another's job. Nothing that holds a Heat chain through a break — that is the
-Sustain working (GDD §6.5). Nothing that burns a stack for soak — that is
-Ballast. Nothing that changes a price at a counter — that is relic #11. **Four
-near-misses, all of them rejected for the same reason: a blessing may not be a
-weaker copy of something permanent.**
+chest — that is the Sounding-Rod, and one drop must not do
+another's job. Nothing that burns a stack for soak — that is Ballast. Nothing
+that changes a price at a counter — that is the Pillar-Shard. These near-misses
+are rejected for the same reason: a blessing may not be a weaker copy of
+something permanent.
 
 **The tuning values are not in this document.** "Twice as high", "a beat", "the
 whole bar" become numbers in `scripts/items/echo_db.gd` beside the rows they
@@ -929,9 +896,9 @@ guard. Neither one is a tutorial and neither one is skippable-and-then-required.
 
 | Floor | Miniboss | Placeholder | Beat 1 — the wall | Beat 2 — the threat |
 |---|---|---|---|---|
-| 1 Cistern | **The Sluice-Keeper** | `troll`, ×1.2, wet bronze | **Wheel-swing.** A full-beat overhead wind-up. *Blockable*, and blocking is the answer — a blocked blow never changes health, so the shield is how a Heat chain survives this fight (`docs/METAGAME.md` §4.5) | **Flood-stomp.** He plants and the water pulls back off his feet; a floor-tracking ring that must be rolled, never blocked |
+| 1 Cistern | **The Sluice-Keeper** | `troll`, ×1.2, wet bronze | **Wheel-swing.** A full-beat overhead wind-up. *Blockable*, and blocking is the answer — a blocked blow never changes health | **Flood-stomp.** He plants and the water pulls back off his feet; a floor-tracking ring that must be rolled, never blocked |
 | 2 Foundry | **The Bellows-Hand** | `orc`, ×1.3, slag-red | **Guard.** Advances behind a plate; melee rings off it. The bellows on his back is exposed when he turns — **one arrow opens him** | **Ember-cough.** The bellows swell for a beat, then a cone of sparks |
-| 3 Choir | **The Second Voice** | `skeleton`, ×1.5, pale | **Ring.** It anchors to a resonating pillar and cannot be touched while the pillar sings. **Burst the pillar** | **Keening.** A sustained cone. It lands as a blow, so it breaks Heat — the fight is a race against your own chain |
+| 3 Choir | **The Second Voice** | `skeleton`, ×1.5, pale | **Ring.** It anchors to a resonating pillar and cannot be touched while the pillar sings. **Burst the pillar** | **Keening.** A sustained cone that punishes staying in its lane |
 | 4 Chord Gate | **The Gate-Hound** | `kobold`, ×1.4, iron-dark | **Retreat.** Backs across a gap and lobs from the far side. **Hookshot** closes it ~~, or freezes it where it stands~~ (GDD §5.2) — the freeze half was never built and should not be; see the fourth departure below | **Overhand.** A heavy committed slam. Rolled, not blocked — the one beat in the set the shield does not answer |
 
 **The Placeholder column is a sketch, and `BossDb.MINIBOSSES` is the record.**
@@ -997,7 +964,7 @@ argue about**, and every one of them is a ceiling.
 | Puzzle prefabs | **12** | 4 tiers × 3 shapes. The generator picks by (floor, shape, owned verb). **6 built**: `Dungeon.GATE_PREFABS` — sun nest (T0), lights out (T0), eye row (T1); `Dungeon.SHORTCUT_PREFABS` — eye high (T1), pillar brace (T2), ring span (T3). The shortcut shape is **three, not four**, and stays three: floor 4's key is the Far Lantern, which §1 gives no verb (§5.1) |
 | New anchor kinds | **2** | `gate_room`, `puzzle_room` |
 | Chord edges per floor | **1** | The cycle |
-| **Blessings** | **12** | Six patrons × two. No thirteenth, same discipline as the relics |
+| **Blessings** | **5** | Five fixed rules distributed across the six-patron court. No sixth |
 | **Minibosses** | **4** | One per floor, two beats each, behind the treasure puzzle |
 | New UI screens | **1** | The Votive Court's lower modal; the rendered shrine stays visible behind it |
 | New monster models | **0** | A miniboss is a scaled roster enemy, exactly as GDD §5 does bosses |
@@ -1010,7 +977,7 @@ table to pay for it and the owner declined: the gear loop is the reason to
 delve (GDD §6.6), not a service beside it.
 
 **What the ledger asks in return is that the ceilings above do the braking.**
-Nine atoms, nine combinators, twelve prefabs, twelve Blessings, four minibosses.
+Nine atoms, nine combinators, twelve prefabs, five Blessings, four minibosses.
 A proposal that moves one of those numbers is back to needing a deletion.
 
 ### 8.1 The 6 → 9 combinator amendment, priced
@@ -1105,7 +1072,7 @@ Sluice-Keeper dies and the second stone lights).
 | 5.3 | Floor 1's treasure puzzle | `Dungeon._place_puzzle_room` — plate + block, §3's *nest* again, different atoms |
 | 5.3 | The chamber behind it | `Dungeon._place_chamber` / `_build_chamber`; arena, rich chest, stone |
 | 6 | The Votive Court | `scenes/world/votive_shrine.tscn`, `scripts/world/sounding_stone.gd`, `scripts/items/patron_db.gd`, `scenes/ui/blessing_menu.tscn` |
-| 6 | The twelve | `scripts/items/echo_db.gd`, `ItemDb` rows, `Run.echoes_held()` |
+| 6 | The five | `scripts/items/echo_db.gd`, `ItemDb` rows, `Run.echoes_held()` |
 | 7 | The Sluice-Keeper | `BossDb.MINIBOSSES`; two beats, a scaled troll, `relic_slot = &""` |
 | 3.1 | **Chain** — one solve carries to the next | `PuzzleAtom.propagate()` / `chain_links()` / `_can_see()`; `chain_radius`, `chain_id`, `chain_delay` |
 | 3.1 | The row with the hole in it | `scripts/props/chain_row.gd` — `ChainRow`, and `problems()` is the four-number window |

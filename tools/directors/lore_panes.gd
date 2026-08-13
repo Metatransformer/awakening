@@ -6,7 +6,7 @@ extends RefCounted
 ## when the trade screen was rebuilt out of `Control` nodes, and the blurb is now
 ## a `Label` with `AUTOWRAP_WORD_SMART` and `SIZE_EXPAND_FILL`. So the card cannot
 ## be implemented as written, and the only honest way to answer it is to draw all
-## twelve lore lines and look at them. This is the instrument that does that.
+## eleven lore lines and look at them. This is the instrument that does that.
 ##
 ##   timeout 400 tools/quiet.sh --path . -s tools/shoot.gd -- \
 ##     --scene=res://scenes/rooms/garrison.tscn \
@@ -14,10 +14,10 @@ extends RefCounted
 ##     --out=/tmp/lore/x.png --size=1280x720 --warmup=60
 ##
 ## Three counters, because the detail pane is ONE widget shared by all of them and
-## the relics are only the longest tenant: the Lanternkeeper's twelve, the smith's
+## the relics are only the longest tenant: the Lanternkeeper's eleven, the smith's
 ## board, and the alchemist's. The relic pane is walked TWICE — once with nothing
 ## recovered, which is the state a new player reads it in and which prints
-## `_unwritten` rather than lore, and once with all twelve in hand, which is the
+## `_unwritten` rather than lore, and once with all eleven in hand, which is the
 ## only state the lore is reachable at all.
 ##
 ## **The measurement is the Label's own two counters**, not a pixel diff:
@@ -37,7 +37,7 @@ extends RefCounted
 ## CLAUDE.md §2 wants an instrument pointed at a known answer in BOTH directions,
 ## and a clipping check is the kind that rots into a no-op the day the property is
 ## renamed. So `_calibrate` forces a paragraph far too long for the pane and
-## demands the check REPORT clipping; the twelve real lines then have to report
+## demands the check REPORT clipping; the eleven real lines then have to report
 ## none. A run where both halves agree is worth reading. A run where only the
 ## second half passes proves nothing.
 
@@ -174,7 +174,7 @@ func run(rig) -> void:
 	keeper.close()
 	await rig.wait_frames(6)
 
-	# 2. Her board with all twelve in hand — HELD and not donated, which is the
+	# 2. Her board with all eleven in hand — HELD and not donated, which is the
 	#    one state where the lore is written AND the repair price is still on the
 	#    row, so the pane is as full as it ever gets: kicker, name, price, and the
 	#    longest paragraph in the game underneath them.
@@ -196,7 +196,7 @@ func run(rig) -> void:
 
 	# 4. The alchemist. Her board is GATED on donated relics (`knows_draught`), so
 	#    a cold run shows two rows and says nothing about the other six. Donate all
-	#    twelve first and the board opens to its full width — which is also the
+	#    eleven first and the board opens to its full width — which is also the
 	#    only way to photograph the recipes, and a recipe pushes the blurb DOWN the
 	#    card, taking room off exactly the widget this card is about.
 	for id in _keeper_ids():

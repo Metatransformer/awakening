@@ -163,9 +163,9 @@ def _db_ids() -> tuple[set[str], set[str]]:
         direct |= set(re.findall(r'^\t&"(\w+)": \{$', extra.read_text(), re.M))
     looped = set()
     if "for row in RelicDb.RELICS" in src:
-        looped |= {"<the twelve relics>"}
+        looped |= {"<the eleven relics>"}
     if "for id in EchoDb.all()" in src:
-        looped |= {"<the twelve Echoes>"}
+        looped |= {"<the five Echoes>"}
     return direct, looped
 
 

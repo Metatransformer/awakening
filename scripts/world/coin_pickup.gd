@@ -2,9 +2,9 @@ class_name CoinPickup
 extends Area3D
 ## Money on the floor. Walk over it and it goes straight into `Game.gold`.
 ##
-## **It is not a LootMote.** A mote occupies the Run bag, carries heat and can
-## be lost before extraction. A coin is already money: it never enters the bag,
-## never pays an extraction fee and never touches the legacy `Game.rupees`.
+## **It is not a LootMote.** A mote occupies the Run bag and can be lost before
+## extraction. A coin is already money: it never enters the bag, never pays an
+## extraction fee and never touches the legacy `Game.rupees`.
 ##
 ## It shares the pickup language already established by `LootMote.drop` and
 ## `ArrowBundle.drop`: a short thrown arc, an arm delay, a bob and spin while it

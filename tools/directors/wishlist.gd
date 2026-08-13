@@ -47,7 +47,6 @@ func run(rig) -> void:
 
 func _seed_bag() -> void:
 	Run.bag.clear()
-	Run.premium = 37
 	Run.bag[&"bone_shard"] = 4
 	Run.bag[&"cracked_flint"] = 4
 	Run.bag[TRASH] = 2
@@ -163,15 +162,19 @@ func _safe_sale(rig) -> void:
 	var bulk: Dictionary = screen._rows[bulk_i]
 	var ids: Array[StringName] = bulk["ids"]
 	var quoted := Run.sale_value(ids)
+	var trash_def := ItemDb.get_def(TRASH)
+	var flat_base: int = trash_def.value * int(Run.bag.get(TRASH, 0))
+	var expected_quote := roundi(float(flat_base)
+		* RelicDb.vendor_price_mult() * Game.warmth_sell_mult())
 	_ck("B1 bulk intent is SELL UNMARKED", bulk["label"] == "SELL UNMARKED")
-	_ck("B2 quote is the exact premium-prorated payout",
-		int(bulk["price"]) == quoted and String(bulk["sub"]).contains(str(quoted)))
+	_ck("B2 quote is the exact flat-value payout",
+		quoted == expected_quote and int(bulk["price"]) == expected_quote
+		and String(bulk["sub"]).contains(str(expected_quote)))
 	_ck("B3 only ordinary trash is in the sale slice", ids == [TRASH])
 	screen._point_at(bulk_i)
 	await rig.capture(_out.path_join("sell_unmarked.png"))
 
 	var gold_before := Game.gold
-	var premium_before := Run.premium
 	screen._commit()
 	await rig.wait_frames(6)
 	_ck("B4 displayed payout is what lands", Game.gold - gold_before == quoted)
@@ -181,8 +184,8 @@ func _safe_sale(rig) -> void:
 			and Run.bag.get(&"cracked_flint", 0) == 4
 			and Run.bag.get(COMPONENT, 0) == 1
 			and Run.bag.get(RELIC, 0) == 1)
-	_ck("B6 only the sold slice's heat premium left",
-		Run.premium >= 0 and Run.premium < premium_before)
+	_ck("B6 the remaining bag still reports only flat catalogue value",
+		Run.bag_value() == Run.base_value())
 
 	var bone_i := _sell_index(screen, &"bone_shard")
 	_ck("B7 wished item is still an individually sellable starred row",

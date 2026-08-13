@@ -1,6 +1,6 @@
 class_name FieldNotesDb
 extends Catalogue
-## The Society's Field Notes: five permanent observations and the three
+## The Society's Field Notes: five permanent observations and the two
 ## one-rank doctrines those notes can buy. Definitions live only here; `Game`
 ## owns the saved balance and awarded set, while doctrine ranks use the existing
 ## `Game.upgrades` store shared by every other permanent purchase.
@@ -13,7 +13,6 @@ const FAIR_WEIGHTS_LEDGER_HOME_ID: StringName = &"fair_weights_ledger_home"
 
 const ROPE_DRILL_ID: StringName = &"doctrine_rope_drill"
 const MEASURED_BREATH_ID: StringName = &"doctrine_measured_breath"
-const SWEEP_PATTERN_ID: StringName = &"doctrine_sweep_pattern"
 
 const OBSERVATION_IDS: Array[StringName] = [
 	FIRST_DESCENT_DEBRIEF_ID,
@@ -25,7 +24,6 @@ const OBSERVATION_IDS: Array[StringName] = [
 const DOCTRINE_IDS: Array[StringName] = [
 	ROPE_DRILL_ID,
 	MEASURED_BREATH_ID,
-	SWEEP_PATTERN_ID,
 ]
 
 const NOTE_VALUE: int = 1
@@ -34,8 +32,6 @@ const DOCTRINE_RANKS: int = 1
 
 const EXTRACTION_CHANNEL_REDUCTION: float = 0.2
 const STAMINA_REGEN_MULTIPLIER: float = 1.05
-const HEAT_MAGNET_BONUS: float = 0.5
-const WARM_HEAT_TIER: int = 1
 
 const OBSERVATIONS: Dictionary = {
 	FIRST_DESCENT_DEBRIEF_ID: {
@@ -79,13 +75,6 @@ const DOCTRINES: Dictionary = {
 		"cost": DOCTRINE_COST,
 		"ranks": DOCTRINE_RANKS,
 		"blurb": "stamina regeneration 5% faster",
-	},
-	SWEEP_PATTERN_ID: {
-		"id": SWEEP_PATTERN_ID,
-		"label": "Sweep Pattern",
-		"cost": DOCTRINE_COST,
-		"ranks": DOCTRINE_RANKS,
-		"blurb": "Heat magnet radius +0.5 m at Warm or above",
 	},
 }
 
@@ -174,12 +163,6 @@ static func stamina_regen(regen_per_second: float) -> float:
 	if not doctrine_owned(MEASURED_BREATH_ID):
 		return regen_per_second
 	return regen_per_second * STAMINA_REGEN_MULTIPLIER
-
-
-static func heat_magnet_range(base_range: float, heat_tier: int) -> float:
-	if heat_tier < WARM_HEAT_TIER or not doctrine_owned(SWEEP_PATTERN_ID):
-		return base_range
-	return base_range + HEAT_MAGNET_BONUS
 
 
 ## The service sells doctrines only. Observation definitions are queried by the

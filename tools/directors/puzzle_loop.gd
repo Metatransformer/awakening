@@ -114,7 +114,7 @@ func _ck(label: String, ok: bool) -> void:
 ## and cannot sanity-check at three in the morning on somebody's machine.
 func _tables() -> void:
 	for pair in [["the atom kit", PuzzleAtoms.validate()],
-			["the twelve Echoes", EchoDb.validate()],
+			["the five Echoes", EchoDb.validate()],
 			["the six patrons", PatronDbScript.validate()],
 			["the boss and miniboss tables", BossDb.validate()]]:
 		var lines: PackedStringArray = pair[1]
