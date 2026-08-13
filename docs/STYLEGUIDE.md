@@ -1444,10 +1444,10 @@ Not a fairy, not a triangle.
 
 ### 5.5b The minimap — compact line art
 
-A 126 px square, top-right, VOID @88% on a 1 px ASH border. Underground it is
-drawn by `MapDraw.draw_map` — the **same** routine that fills the pause menu's
-MAP tab, called with a smaller box. Authored exterior zones provide their own
-world-space plan to `SurfaceMapDraw`; see `docs/CONTRACT.md` §8, "The map".
+A 126 px square, top-right, VOID @88% on a 1 px ASH border. It is drawn by
+`MapDraw.draw_map` — the **same** facade that fills the pause menu's MAP tab,
+called with a smaller box. `Atlas` selects the active dungeon or authored
+world-space surface plan; see `docs/CONTRACT.md` §8, "The map".
 
 **It is a schematic and never a rendered camera.** Room outlines, corridors, a
 gap in a wall where a door is, and one small symbol per thing worth walking to.
@@ -1461,8 +1461,8 @@ and it is not line art.
 - **It follows the hero.** He is pinned to the middle of the square and the map
   scrolls under him. Dungeon floors use a fixed pitch of 3.4 cells across the
   box (`MapDraw.FOLLOW_SPAN`); exterior plans use their scene-authored view
-  range. The MAP tab still fits the whole dungeon floor, and the two
-  wanting opposite things is the point: a full-floor fit is the right picture
+  range. The MAP tab fits the whole active plan from dungeon-cell or surface
+  world X/Z bounds, and the two wanting opposite things is the point: a full-floor fit is the right picture
   when you have stopped to read it, and the wrong one at 132 px in a corner,
   where a six-room floor puts every room under 40 px and "where am I" has to be
   answered by finding a 5 px arrow. Following answers it by never moving the
@@ -1874,15 +1874,17 @@ for 2D art anywhere else.
   compatibility name) with two layouts: **Trade** is a dual-inventory shop with
   NPC stock on one side, the player's bag on the other and shared item details;
   quartermaster and jewelcrafter **Upgrades**, **Smithing**, **Alchemy** and
-  **Artifacts** use the progression layout, which is a wrapping field of PLATES
-  and not a list (card #118). A plate is one track: its face (§4.7b) at the
-  left, lit `0.34 -> 1.0` with the fraction of its rungs bought, then the chain
-  of rungs, with an unreached rung drawn as a narrow empty SOCKET rather than a
-  dimmed copy of a cell. The socket is the load-bearing half — a greyed row says
-  "you cannot afford this", an absence says "there is more ladder here", and
-  only the second one makes a maxed board and a fresh one different SHAPES.
-  Measured by `tools/directors/upgrade_board.gd`: **50.5% of the board's own
-  pixels differ** between a save at rung 0 and one with every ladder climbed. This is one shared
+  **Artifacts** use the tabbed progression layout (cards #118 and #175). Tabs
+  divide upgrade families; within the active tab, every upgrade type owns one
+  full-width textured-stone row. Its track icon is the row identity and is also
+  ghosted directly behind every 80×80 square rung. Every rung stays full-size,
+  carries an authored name rather than a Roman numeral, and is joined to the
+  next by an arrow. Future rungs are visible locked nodes with the lock glyph,
+  not empty sockets. The selected rung has a persistent inspector: ownership or
+  affordability, before→after stats, authored effect copy, price, and one recipe
+  row per material with its item icon, Required/Owned counts, and green check or
+  red cross. `tools/directors/upgrade_board.gd` proves those structural rules and
+  captures fresh and climbed saves for the pixel comparison. This is one shared
   implementation, not a claim that every service is Trade; and the footlocker
   (`StashScreen`), whose
   refusal moved off the hint line and into a `FooterToast`, so "← STOW
@@ -1894,10 +1896,12 @@ for 2D art anywhere else.
   header's one right-aligned string became a four-cell `StatBand` — SLOTS, BAG,
   PURSE, TO LEAVE — so the extraction decision is four numbers read at once
   instead of a sentence parsed, with the fee no longer stranded two feet from
-  the purse it is measured against; and the map (`MenuMapPanel`), whose floor
+  the purse it is measured against; and the map (`MenuMapPanel`), whose dungeon
   label and "6 of 8 rooms walked" subtitle became a four-cell band of their own
   — FLOOR, ROOMS, CHESTS, STAIR — counted off the same `Atlas.marks` the plan
   is drawn from, so the numbers cannot claim a chest the map is not showing;
+  on authored surfaces the same screen instead names the active plan and counts
+  ROUTES, AREAS and PLACES from it, with only its live landmark glyphs in the key;
   the save/load screen (`MenuSavesPanel` + `MenuSlotRow`), where an empty slot
   in LOAD mode is the refusal law rendered on a card rather than a row — 38%,
   "Nothing here to load." at full DANGER, and still in its place; and the one
