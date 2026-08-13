@@ -25,9 +25,8 @@ extends RefCounted
 ##   E  Extraction is where it stops being losable.
 ##   F  The Lanternkeeper's counter offers it, on the SAME `TradeScreen`, and
 ##      says where the ten you have not found are.
-##      **Every one of the eleven is reachable with the D-pad** -- one press of
-##      RIGHT is one line. G8 counts them, and it is the check that found the
-##      board stepping two at a time (see `TradeScreen._input`).
+##      **Every one of the eleven is reachable with the D-pad** across the floor
+##      tabs. G8 counts them through the same row/tab route a controller uses.
 ##   G  A donation is a HOLD, driven by a thumb: the cursor is WALKED onto the
 ##      row and the button held until the ledger says so. A tap records nothing,
 ##      and holding a relic she already has is refused on the footer where the
@@ -515,26 +514,36 @@ func _counter(rig) -> void:
 	var why := RelicDb.refusal(havent["line"]) if not havent.is_empty() else ""
 	_ck("G7 and the refusal says WHERE, not NOT ENOUGH GOLD (%s)" % why,
 		why.begins_with("NOT RECOVERED") and why.contains("LONG DESCENT"))
-	# One press of RIGHT is ONE line, and eleven of them visit eleven.
-	#
-	# G4 above says this board IS the quest log. A quest log whose rows cannot be
-	# reached is not one, and that is what this counted: RIGHT stepped **two**
-	# cells, so over an even board the cursor ran 0,2,4,6,8,10,0,… and the six
-	# odd-numbered relics could not be selected at all -- and a relic that cannot
-	# be selected cannot be donated. `TradeScreen._input` is the fix and carries
-	# the measurement; this is the check that would notice it coming back.
+	# Every floor tab is part of the quest log. DOWN visits each one-rung relic
+	# track on that floor; UP from its first track enters the tab strip; RIGHT
+	# advances to the next floor; DOWN returns to its first relic. Exercise that
+	# complete controller path so a relic cannot become unreachable merely because
+	# the catalogue is now divided into floor tabs.
 	var seen := {}
 	var one_each := true
-	for _i in screen.line_count():
-		var before: int = screen._cursor
-		seen[screen._cursor] = true
+	var tab_count: int = screen._ladder._tab_keys.size()
+	for _tab in tab_count:
+		var floor_count: int = screen.line_count()
+		for _row in floor_count:
+			var before: int = screen._cursor
+			var before_row: int = screen._ladder.row_of_selection(before)
+			seen[before] = true
+			await rig.tap(["ui_down"])
+			await rig.wait_frames(2)
+			var after_row: int = screen._ladder.row_of_selection(screen._cursor)
+			if after_row != (before_row + 1) % floor_count:
+				one_each = false
+		# A complete floor walk returns to its first row, where UP enters tabs.
+		await rig.tap(["ui_up"])
+		await rig.wait_frames(2)
+		one_each = one_each and screen._ladder.focus_is_tab()
 		await rig.tap(["ui_right"])
 		await rig.wait_frames(2)
-		if screen._cursor != (before + 1) % screen.line_count():
-			one_each = false
-	_ck("G8 eleven presses of RIGHT visit every line exactly one step at a time "
-		+ "(%d of %d)" % [seen.size(), screen.line_count()],
-		seen.size() == screen.line_count() and one_each)
+		await rig.tap(["ui_down"])
+		await rig.wait_frames(2)
+	_ck("G8 the D-pad visits all eleven relics across every floor tab "
+		+ "(%d of %d)" % [seen.size(), screen._rows.size()],
+		seen.size() == screen._rows.size() and one_each)
 
 	# Pressed, so the footer is in the frame. `_refuse` is set by the press.
 	# Walked to rather than assigned -- see `_walk_to`. A cursor the board's own
@@ -1113,17 +1122,27 @@ func _row(screen, id: StringName) -> Dictionary:
 ## the left/right wrap the board promises. `cursor_label`/`line_count` exist for
 ## exactly this and say so in their docstrings.
 func _walk_to(rig, screen, id: StringName) -> bool:
-	# One press per row plus one, so a board that will not move terminates here
-	# rather than in the harness's wall clock.
-	for _i in screen.line_count() + 1:
-		var at: int = screen._cursor
-		if at >= 0 and at < screen._rows.size():
-			var r: Dictionary = screen._rows[at]
-			if r.get("kind") == &"buy" and r["line"]["id"] == id:
-				return true
+	# Visit each row of each floor tab once, using the same DOWN -> UP -> RIGHT ->
+	# DOWN route a controller player uses. The finite tab and row counts keep a
+	# broken board from turning this proof into a wall-clock timeout.
+	var tab_count: int = screen._ladder._tab_keys.size()
+	for _tab in tab_count:
+		if screen._ladder.focus_is_tab():
+			await rig.tap(["ui_down"])
+			await rig.wait_frames(2)
+		var floor_count: int = screen.line_count()
+		for _row in floor_count:
+			var at: int = screen._cursor
+			if at >= 0 and at < screen._rows.size():
+				var r: Dictionary = screen._rows[at]
+				if r.get("kind") == &"buy" and r["line"]["id"] == id:
+					return true
+			await rig.tap(["ui_down"])
+			await rig.wait_frames(2)
+		# The full walk above returns to the floor's first row.
+		await rig.tap(["ui_up"])
+		await rig.wait_frames(2)
 		await rig.tap(["ui_right"])
-		# The focus round trip above is why: the cursor this asks about next
-		# frame is not settled in the frame the press landed in.
 		await rig.wait_frames(2)
 	return false
 
