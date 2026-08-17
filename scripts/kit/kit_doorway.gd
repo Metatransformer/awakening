@@ -92,50 +92,67 @@ func _rebuild() -> void:
 
 	var hs := span * 0.5
 	var ho := opening_w * 0.5
+	# The height the masonry DRAWS at, cut for the plan view. Collision below is
+	# unchanged and still uses `height` — `scripts/world/cutaway.gd` says why.
+	var drawn := _drawn_height()
+	# **In top-down there is no lintel, and that is the point.** The cut line is
+	# 2.05 m and `K.DOOR_H` is 3.2, so the opening is TALLER than the wall it is
+	# punched through and everything above it — the header slab, the block field
+	# over it, the surround's top bar, the keystone — has nothing left to sit on.
+	# Drawing them anyway would hang a stone bar in the air across the doorway,
+	# which from above is a closed door. ALTTP draws a gap in a low wall; so does
+	# this.
+	var lintel := drawn > opening_h
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 
 	# --- backing slab, in three pieces around the hole -----------------------
-	KitGeo.box(st, Vector3(-hs, 0.0, -thickness), Vector3(-ho, height, 0.0), uv_scale)
-	KitGeo.box(st, Vector3(ho, 0.0, -thickness), Vector3(hs, height, 0.0), uv_scale)
-	KitGeo.box(st, Vector3(-ho, opening_h, -thickness), Vector3(ho, height, 0.0), uv_scale)
+	KitGeo.box(st, Vector3(-hs, 0.0, -thickness), Vector3(-ho, drawn, 0.0), uv_scale)
+	KitGeo.box(st, Vector3(ho, 0.0, -thickness), Vector3(hs, drawn, 0.0), uv_scale)
+	if lintel:
+		KitGeo.box(st, Vector3(-ho, opening_h, -thickness), Vector3(ho, drawn, 0.0), uv_scale)
 
 	# --- reveals: the inner faces of the passage itself ----------------------
 	# Without these the wall is paper-thin at the opening and you see straight
 	# through the slab's own back face.
-	KitGeo.box(st, Vector3(-ho - 0.02, 0.0, -thickness), Vector3(-ho, opening_h, 0.0),
+	var reveal_h := minf(opening_h, drawn)
+	KitGeo.box(st, Vector3(-ho - 0.02, 0.0, -thickness), Vector3(-ho, reveal_h, 0.0),
 		uv_scale, KitGeo.F_PX)
-	KitGeo.box(st, Vector3(ho, 0.0, -thickness), Vector3(ho + 0.02, opening_h, 0.0),
+	KitGeo.box(st, Vector3(ho, 0.0, -thickness), Vector3(ho + 0.02, reveal_h, 0.0),
 		uv_scale, KitGeo.F_NX)
-	KitGeo.box(st, Vector3(-ho, opening_h, -thickness), Vector3(ho, opening_h + 0.02, 0.0),
-		uv_scale, KitGeo.F_NY)
+	if lintel:
+		KitGeo.box(st, Vector3(-ho, opening_h, -thickness), Vector3(ho, opening_h + 0.02, 0.0),
+			uv_scale, KitGeo.F_NY)
 
 	# --- block field on the two flanks and over the lintel -------------------
+	var plinth := minf(plinth_h, drawn)
 	if plinth_h > 0.01:
-		KitGeo.box(st, Vector3(-hs, 0.0, -0.08), Vector3(-ho, plinth_h, 0.26),
+		KitGeo.box(st, Vector3(-hs, 0.0, -0.08), Vector3(-ho, plinth, 0.26),
 			uv_scale, KitGeo.F_NO_BACK)
-		KitGeo.box(st, Vector3(ho, 0.0, -0.08), Vector3(hs, plinth_h, 0.26),
+		KitGeo.box(st, Vector3(ho, 0.0, -0.08), Vector3(hs, plinth, 0.26),
 			uv_scale, KitGeo.F_NO_BACK)
-	KitGeo.block_field(st, -hs, -ho - frame_w, plinth_h, height,
+	KitGeo.block_field(st, -hs, -ho - frame_w, plinth, drawn,
 		KitStyle.COURSE_H, KitStyle.BLOCK_W, KitStyle.JOINT, KitStyle.RELIEF, rng, uv_scale)
-	KitGeo.block_field(st, ho + frame_w, hs, plinth_h, height,
+	KitGeo.block_field(st, ho + frame_w, hs, plinth, drawn,
 		KitStyle.COURSE_H, KitStyle.BLOCK_W, KitStyle.JOINT, KitStyle.RELIEF, rng, uv_scale)
-	KitGeo.block_field(st, -hs, hs, opening_h + frame_w, height,
-		KitStyle.COURSE_H, KitStyle.BLOCK_W, KitStyle.JOINT, KitStyle.RELIEF, rng, uv_scale)
+	if lintel:
+		KitGeo.block_field(st, -hs, hs, opening_h + frame_w, drawn,
+			KitStyle.COURSE_H, KitStyle.BLOCK_W, KitStyle.JOINT, KitStyle.RELIEF, rng, uv_scale)
 
 	# --- the surround: two stepped mouldings, outer then inner ---------------
 	var d1 := frame_depth
 	var d0 := frame_depth * 0.55
 	var w1 := frame_w
 	var w0 := frame_w * 1.7
-	_frame_ring(st, ho, opening_h, w0, d0, uv_scale)
-	_frame_ring(st, ho, opening_h, w1, d1, uv_scale)
+	_frame_ring(st, ho, opening_h, w0, d0, uv_scale, drawn)
+	_frame_ring(st, ho, opening_h, w1, d1, uv_scale, drawn)
 
-	# Keystone.
-	KitGeo.box(st,
-		Vector3(-0.42, opening_h + frame_w - 0.06, -0.08),
-		Vector3(0.42, opening_h + frame_w + 0.5, frame_depth + 0.14),
-		uv_scale, KitGeo.F_NO_BACK)
+	# Keystone. It caps the header, so it goes wherever the header went.
+	if lintel:
+		KitGeo.box(st,
+			Vector3(-0.42, opening_h + frame_w - 0.06, -0.08),
+			Vector3(0.42, opening_h + frame_w + 0.5, frame_depth + 0.14),
+			uv_scale, KitGeo.F_NO_BACK)
 
 	st.generate_tangents()
 	st.set_material(material)
@@ -157,10 +174,18 @@ func _rebuild() -> void:
 
 
 ## One rectangular moulding hugging the opening: left jamb, right jamb, header.
-func _frame_ring(st: SurfaceTool, ho: float, oh: float, w: float, d: float, s: float) -> void:
-	KitGeo.box(st, Vector3(-ho - w, 0.0, -0.08), Vector3(-ho, oh + w, d), s, KitGeo.F_NO_BACK)
-	KitGeo.box(st, Vector3(ho, 0.0, -0.08), Vector3(ho + w, oh + w, d), s, KitGeo.F_NO_BACK)
-	KitGeo.box(st, Vector3(-ho, oh, -0.08), Vector3(ho, oh + w, d), s, KitGeo.F_NO_BACK)
+## `cap` is the height the masonry is drawn to. The jambs are clipped to it and
+## the header is dropped entirely when the opening is taller than the wall — see
+## the `lintel` note in `_rebuild`.
+func _frame_ring(st: SurfaceTool, ho: float, oh: float, w: float, d: float, s: float,
+		cap: float) -> void:
+	var top := minf(oh + w, cap)
+	if top > 0.01:
+		KitGeo.box(st, Vector3(-ho - w, 0.0, -0.08), Vector3(-ho, top, d), s, KitGeo.F_NO_BACK)
+		KitGeo.box(st, Vector3(ho, 0.0, -0.08), Vector3(ho + w, top, d), s, KitGeo.F_NO_BACK)
+	if cap > oh:
+		KitGeo.box(st, Vector3(-ho, oh, -0.08), Vector3(ho, minf(oh + w, cap), d), s,
+			KitGeo.F_NO_BACK)
 
 
 func _ensure_mesh() -> void:
@@ -185,3 +210,18 @@ func _add_shape(size: Vector3, pos: Vector3) -> void:
 	cs.shape = box
 	cs.position = pos
 	add_child(cs)
+
+
+## The height the mesh is built to. `height` is what the doorway COLLIDES at and
+## is never cut — including its lintel, so a bolt fired over a door in top-down
+## still strikes the header it would have struck in third person.
+func _drawn_height() -> float:
+	if TopDown.enabled and Cutaway.faces_away(self):
+		return minf(height, TopDown.Cut.DOOR_H)
+	return height
+
+
+## Rebuild against the current `TopDown.enabled`. Public so `Cutaway.apply` can
+## bring an already-built room into line when the view is toggled at runtime.
+func refresh() -> void:
+	_rebuild()

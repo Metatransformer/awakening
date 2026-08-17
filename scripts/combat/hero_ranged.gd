@@ -905,21 +905,42 @@ func _aim_at_target_or_camera(id: StringName = &"bow") -> Vector3:
 ## point blank is exactly where a miss is least forgivable.
 func _aim_from(muzzle: Vector3) -> Vector3:
 	var fallback := -_hero.global_transform.basis.z
-	var cam := get_viewport().get_camera_3d()
-	if cam == null:
-		return fallback
-	var look := -cam.global_transform.basis.z
-	if look.length_squared() < 0.0001:
-		return fallback
-	look = look.normalized()
+	# **The top-down view has no crosshair to ask.** The camera looks 52° into the
+	# floor from forty metres up, so the ray below — the one that means "what is
+	# the middle of the screen over" — comes down on the flagstones a stride in
+	# front of the hero. Every arrow would be fired into the ground at his feet.
+	#
+	# So the origin and the direction both move to the hero. He faces where the
+	# player pushes in this view (`Hero._topdown_heading`), so his forward IS the
+	# aim, and the rest of this function is unchanged: the ray still runs out to
+	# find a focus POINT, and the muzzle is still aimed at that point rather than
+	# fired parallel. That is what keeps a bow held 0.6 m off the centre line from
+	# missing what it is visibly pointed at, and it is worth just as much from
+	# above as it was over the shoulder.
+	var origin := muzzle
+	var look := fallback
+	if TopDown.enabled:
+		look = K.flat(fallback)
+		if look == Vector3.ZERO:
+			return fallback
+		origin = _hero.global_position + Vector3.UP * K.HERO_EYE_Y
+	else:
+		var cam := get_viewport().get_camera_3d()
+		if cam == null:
+			return fallback
+		look = -cam.global_transform.basis.z
+		if look.length_squared() < 0.0001:
+			return fallback
+		look = look.normalized()
+		origin = cam.global_position
 
 	# Far enough to be past anything either item can reach, so an unobstructed
 	# ray still yields a focus point rather than nothing. Off the LONGSHOT rather
 	# than the current chain: this is the crosshair's ray, not a weapon's, and it
 	# must not get shorter than the bow when the hookshot is un-forged.
 	var reach := K.HOOK_LONGSHOT_RANGE * 2.0
-	var focus := cam.global_position + look * reach
-	_query.from = cam.global_position
+	var focus := origin + look * reach
+	_query.from = origin
 	_query.to = focus
 	_query.collision_mask = K.L_WORLD | K.L_ENEMY | K.L_INTERACT | K.L_HOOK
 	_query.collide_with_bodies = true

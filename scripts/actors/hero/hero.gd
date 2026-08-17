@@ -2075,12 +2075,52 @@ func _tick_push(delta: float) -> void:
 ## The camera's forward, flattened, as a heading direction — or the hero's
 ## current facing when there is no camera, so a director rendering a bare hero
 ## does not spin him to world north.
+##
+## **In the top-down view this cannot be the camera's forward, and that is the
+## single control the conversion actually breaks.** The stance ticks that steer to
+## this — guard and aim (`_tick_camera_facing`) — exist because in third person
+## "where the lens looks" IS "where the player is attending". Pin the camera at
+## `TopDown.Camera.YAW` and that stops being true in the worst possible way: the
+## camera's forward becomes a CONSTANT, so raising the shield or the bow would
+## snap the hero to face north-west and hold him there, whatever the stick said.
+## He would strafe around a fight aiming permanently at one corner of the room.
+##
+## What replaces it is the answer A Link to the Past gives: **you face where you
+## push.** The stick is the attention. A held lock still wins over it, exactly as
+## it does in third person, because that is the player saying something more
+## specific than a direction.
 func _camera_heading() -> Vector3:
+	if TopDown.enabled:
+		return _topdown_heading()
 	var cam := get_viewport().get_camera_3d()
 	if cam != null:
 		var f := K.flat(-cam.global_transform.basis.z)
 		if f != Vector3.ZERO:
 			return f.normalized()
+	return _forward()
+
+
+## Where the player is attending, in the top-down view: the locked target, else
+## the stick, else where he already faces.
+##
+## The stick is read through `_camera_relative` and not off the raw axes, so this
+## keeps working if `TopDown.Camera.YAW` is ever retuned — screen-up is world
+## north-west at 45° and would be world north at 0°, and neither this function nor
+## the player should have to know which.
+##
+## Falling through to `_forward()` on a centred stick is what makes a bow raised
+## while standing still hold its aim instead of snapping to a default; the player
+## turned to face that way on purpose before they pressed the trigger.
+func _topdown_heading() -> Vector3:
+	var locked := lock_target()
+	if locked != null:
+		var to := K.flat(locked.global_position - global_position)
+		if to != Vector3.ZERO:
+			return to.normalized()
+	var stick := _camera_relative(
+		Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down"))
+	if stick != Vector3.ZERO:
+		return stick.normalized()
 	return _forward()
 
 

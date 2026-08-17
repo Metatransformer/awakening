@@ -77,16 +77,24 @@ func _rebuild() -> void:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 
 	var hw := width * 0.5
+	# The height the shaft DRAWS to. A pillar is the one piece of the kit that
+	# occludes from every direction at once — it is a column standing in the
+	# middle of the floor, so unlike a wall there is no far side to leave tall.
+	# Collision below still uses `height`: the column is still a full-height thing
+	# to hide behind, walk round and lose a charging enemy behind.
+	var drawn := _drawn_height()
 	# Base: two stepped plinths, wider at the ground.
 	_slab(st, hw + base_flare, 0.0, base_h * 0.55)
 	_slab(st, hw + base_flare * 0.55, base_h * 0.55, base_h)
 	# Shaft.
-	_slab(st, hw, base_h, height - cap_h)
-	# Capital, mirrored.
-	_slab(st, hw + cap_flare * 0.55, height - cap_h, height - cap_h * 0.45)
-	_slab(st, hw + cap_flare, height - cap_h * 0.45, height)
+	_slab(st, hw, base_h, drawn - cap_h)
+	# Capital, mirrored. It stays a capital — cutting a pillar off square reads as
+	# a broken stump, and this kit has an authored broken pillar already
+	# (`cracked_pillar`) whose whole job is to look like that.
+	_slab(st, hw + cap_flare * 0.55, drawn - cap_h, drawn - cap_h * 0.45)
+	_slab(st, hw + cap_flare, drawn - cap_h * 0.45, drawn)
 
-	var span := (height - cap_h) - base_h
+	var span := (drawn - cap_h) - base_h
 	for i in bands:
 		var t := float(i + 1) / float(bands + 1)
 		var y := base_h + span * t
@@ -120,3 +128,20 @@ func _ensure_children() -> void:
 		_col = CollisionShape3D.new()
 		_col.name = "Shape"
 		add_child(_col)
+
+
+## The height the mesh is built to. `height` is what the pillar COLLIDES at and is
+## never cut — see `scripts/world/cutaway.gd` for why the two must not agree.
+##
+## `maxf` against the base and capital so a pillar shorter than the cut line is
+## left alone, and so the cut can never ask for a shaft of negative length.
+func _drawn_height() -> float:
+	if TopDown.enabled:
+		return maxf(minf(height, TopDown.Cut.PILLAR_H), base_h + cap_h + 0.05)
+	return height
+
+
+## Rebuild against the current `TopDown.enabled`. Public so `Cutaway.apply` can
+## bring an already-built room into line when the view is toggled at runtime.
+func refresh() -> void:
+	_rebuild()

@@ -593,14 +593,19 @@ func _room_shell(
 	) -> void:
 	_floor_slab(parent, "%sDeck" % label, size,
 		at + Vector3.UP * 0.014, MAT_FLOOR, false)
-	_solid_box(parent, "%sRoof" % label,
+	# The roof's MESH joins the cutaway group so the top-down view can look into
+	# this room; the StaticBody it hangs off is left alone and keeps its collider,
+	# which is what still stops an arrow leaving through the ceiling. Marking the
+	# mesh child rather than the body is the whole of that distinction — see
+	# `scripts/world/cutaway.gd`.
+	Cutaway.mark_mesh(_solid_box(parent, "%sRoof" % label,
 		Vector3(size.x + 0.30, ROOF_THICKNESS, size.y + 0.30),
-		at + Vector3.UP * roof_height, MAT_CEILING)
+		at + Vector3.UP * roof_height, MAT_CEILING))
 	# Flat-roof rooms keep the warm timber ceiling below and receive a weathered
 	# tile cap above, avoiding an exterior made from exposed interior planks.
-	_visual_box(parent, "%sRoofTileCap" % label,
+	Cutaway.mark(_visual_box(parent, "%sRoofTileCap" % label,
 		Vector3(size.x + 0.48, 0.08, size.y + 0.48),
-		at + Vector3.UP * (roof_height + ROOF_THICKNESS * 0.5 + 0.04), MAT_ROOF_TILES)
+		at + Vector3.UP * (roof_height + ROOF_THICKNESS * 0.5 + 0.04), MAT_ROOF_TILES))
 
 	var west_x := at.x - size.x * 0.5
 	var east_x := at.x + size.x * 0.5
@@ -681,16 +686,20 @@ func _gabled_roof(parent: Node3D, label: String, at: Vector3,
 				at + Vector3(side * size.x * 0.25, base_y + rise * 0.5, 0.0),
 				MAT_ROOF_TILES)
 			panel.rotation.z = -side * pitch
+			Cutaway.mark(panel)
 		else:
 			var panel := _visual_box(parent, "%sRoofPitch" % label,
 				Vector3(size.x + 0.55, 0.18, panel_run + 0.35),
 				at + Vector3(0.0, base_y + rise * 0.5, side * size.y * 0.25),
 				MAT_ROOF_TILES)
 			panel.rotation.x = side * pitch
+			Cutaway.mark(panel)
 	var ridge_size := Vector3(0.24, 0.28, size.y + 0.7) if ridge_along_z \
 		else Vector3(size.x + 0.7, 0.28, 0.24)
-	_visual_box(parent, "%sRoofRidge" % label, ridge_size,
-		at + Vector3(0.0, base_y + rise + 0.05, 0.0), MAT_ROOF_TILES)
+	# These panels are decoration over a flat collider (see the note above), so
+	# the whole gable is visual and all of it comes off in the top-down view.
+	Cutaway.mark(_visual_box(parent, "%sRoofRidge" % label, ridge_size,
+		at + Vector3(0.0, base_y + rise + 0.05, 0.0), MAT_ROOF_TILES))
 
 
 func _exterior_parapet(parent: Node3D, parapet_name: StringName,

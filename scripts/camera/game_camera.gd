@@ -199,6 +199,18 @@ var may_capture: bool = false
 var _probe: SphereShape3D = SphereShape3D.new()
 var _shape_query := PhysicsShapeQueryParameters3D.new()
 
+# --- Top-down ---------------------------------------------------------------
+# The plan view's own state. Nothing above is reused: `_at` is an EYE-HEIGHT
+# at-point smoothed by a speed-gated follow, and the plan view wants a FLOOR
+# at-point smoothed at a constant rate with a deadzone. Sharing the field would
+# have the two rigs handing each other a half-converged value on every toggle.
+var _td_at: Vector3 = Vector3.ZERO
+var _td_lead: Vector3 = Vector3.ZERO
+var _td_ready: bool = false
+## Was the last frame drawn top-down. This is what makes `_leave_topdown` run
+## exactly once on the way back out, instead of every frame of third person.
+var _was_topdown: bool = false
+
 
 func _ready() -> void:
 	fov = fov_free
@@ -250,6 +262,15 @@ func _ready() -> void:
 ## ignores the mouse — so the stance re-asserts it rather than trusting that
 ## nothing dropped it.
 func _grab_cursor() -> void:
+	# **The top-down view does not steer with the mouse, so it must not eat it.**
+	# `_apply_look` never runs under the branch in `_physics_process`, so a
+	# captured pointer in this mode is a hidden cursor that moves nothing — the
+	# player cannot see where it is and cannot click anything with it. Releasing
+	# is the honest state, and it is also what makes a future mouse-aim mode a
+	# change to one function rather than an argument with this one.
+	if TopDown.enabled:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		return
 	if may_capture:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -405,6 +426,15 @@ func set_guarding(on: bool) -> void:
 ## hero walking around with the lens inside his skull — is the inside of a head,
 ## every frame.
 func set_first_person(on: bool) -> void:
+	# **There is no first person to enter from a fixed overhead view.** Refused at
+	# the setter rather than ignored in `_tick_first_person`, because the caller
+	# (`Hero`) puts the weapons away and changes stance on the way in — a mode the
+	# camera silently declined to render would leave him disarmed and standing
+	# still, looking at nothing, with no way back out. Refusing here means the
+	# button simply does not do anything, which is what the player expects of a
+	# control the current view has no use for.
+	if on and TopDown.enabled:
+		return
 	if on == _fp:
 		return
 	_fp = on
@@ -486,6 +516,11 @@ func behind_yaw() -> float:
 
 ## Snap-free recentre, the OOT Parallel ease. Also used by Bus.camera_recenter.
 func recenter() -> void:
+	# Nothing to recentre onto: the top-down yaw is pinned and the eye is already
+	# exactly where it always is. Returning rather than running the ease keeps the
+	# timers from being armed for a mode that never reads them.
+	if TopDown.enabled:
+		return
 	_recenter_timer = recenter_time
 	_manual_timer = 0.0
 
@@ -510,6 +545,24 @@ func _physics_process(delta: float) -> void:
 	_aim01 = move_toward(_aim01, 1.0 if _aiming else 0.0,
 			delta / maxf(aim_blend_time, 0.001))
 	_tick_first_person(delta)
+
+	# **The top-down view is a different rig, not a setting on this one.**
+	#
+	# Everything below this branch — the look input, Parallel, Battle1, autoswing
+	# and the wall sweep — exists to decide a YAW and a BOOM LENGTH. A plan view
+	# has neither: the yaw is pinned (`TopDown.Camera.YAW`) because the hero's
+	# stick is read through it, and an orthographic camera has no boom to shorten.
+	# Running any of them under top-down would not merely be wasted work, it would
+	# fight the mode: autoswing would rotate the floor plan under the player's
+	# thumb, and the wall sweep would arc the eye out of a room it is deliberately
+	# looking down into.
+	#
+	# So this returns rather than flagging its way through five functions.
+	if TopDown.enabled:
+		_tick_topdown(delta)
+		return
+	if _was_topdown:
+		_leave_topdown()
 
 	_follow_at(want_at, speed01, delta)
 	_apply_look(delta)
@@ -1033,3 +1086,125 @@ func _aim_pivot() -> Vector3:
 	var yaw := _yaw + deg_to_rad(_swing_bias_deg)
 	var right := Vector3(cos(yaw), 0.0, -sin(yaw))
 	return _at + right * (aim_shoulder * _aim01) + Vector3.UP * (aim_rise * _aim01)
+
+
+# --- Top-down (A Link to the Past) -------------------------------------------
+#
+# The whole plan view is these four functions. It shares `_resolve_hero`, the
+# target the lock-on set, and nothing else — see the branch in `_physics_process`
+# for why sharing more would have the two rigs fighting.
+
+## One frame of the plan view: a floor at-point with a deadzone, a look-ahead
+## lead, and an eye parked back along a fixed ray. No yaw is decided here, ever.
+func _tick_topdown(delta: float) -> void:
+	# The at-point is the hero's FEET, not `want_at`'s eye height. At 62° an
+	# at-point a metre and a third up the hero's body puts the point the camera is
+	# centred on about 0.7 m north of where he is standing, so he rides low in the
+	# frame and every room reads as being framed slightly wrong. `RISE` is how the
+	# view asks for that offset deliberately, in the direction it actually wants.
+	var floor_at := Vector3(_hero.global_position.x, 0.0, _hero.global_position.z)
+
+	if not _td_ready:
+		_enter_topdown(floor_at)
+
+	# **The lead is taken off velocity and not off facing.** Facing turns on the
+	# spot — a hero pivoting in a doorway would swing the whole floor plan around
+	# him without moving a step, which at this pitch reads as the room rotating.
+	var vel := Vector3.ZERO
+	if _hero is CharacterBody3D:
+		vel = K.plane((_hero as CharacterBody3D).velocity)
+	var want_lead := Vector3.ZERO
+	if vel.length() > 0.25:
+		want_lead = vel.normalized() * TopDown.Camera.LEAD * _hero_speed01()
+
+	# A lock-on adds its own pull, so the hero and what he is fighting are in the
+	# picture together. This is the plan view's whole answer to Battle1: it moves
+	# the FRAME, never the yaw, because the yaw is what the player's stick is read
+	# through and rotating it mid-fight would rotate their controls with it.
+	var t := _target
+	if t != null and is_instance_valid(t):
+		var to_t := K.flat(t.global_position - floor_at)
+		if to_t != Vector3.ZERO:
+			want_lead += to_t * TopDown.Camera.LOCK_LEAD
+
+	var lead_k := 1.0 - exp(-delta / maxf(TopDown.Camera.LEAD_TIME, 0.001))
+	_td_lead = _td_lead.lerp(want_lead, lead_k)
+
+	var want := floor_at + _td_lead
+
+	# The deadzone is measured on the WANT, so the lead can walk the frame while
+	# the hero stands still — that is the point of a lead. What it suppresses is
+	# the hero's own small displacements: a dodge roll, a knockback, the shuffle
+	# of a combat step. Without it every one of those slides the entire floor
+	# plan, and at this pitch a sliding floor is far more legible than a moving
+	# hero, so the room reads as the thing that moved.
+	var off := want - _td_at
+	off.y = 0.0
+	var slack := off.length() - TopDown.Camera.DEADZONE
+	if slack > 0.0:
+		var k := 1.0 - exp(-delta / maxf(TopDown.Camera.LAG, 0.001))
+		_td_at += off.normalized() * slack * k
+	_td_at.y = 0.0
+
+	_place_topdown()
+
+
+## Position and aim the eye. Called every top-down frame; holds no state.
+func _place_topdown() -> void:
+	# `_orbit_dir` is the shared convention and it is reused on purpose: it is the
+	# one place in this file that turns (yaw, pitch) into a direction, and a plan
+	# view that rolled its own would be a second answer to `CLAUDE.md` §4's
+	# question about which way is forward.
+	var dir := _orbit_dir(TopDown.Camera.YAW, TopDown.Camera.PITCH)
+
+	# `RISE` slides the frame along the camera's own screen-up, which on the
+	# ground plane is the compass direction the camera looks along. Sliding the
+	# AT-POINT rather than the eye is what keeps this a framing offset instead of
+	# a second, contradictory pitch.
+	var screen_up := K.flat(-dir)
+	var at := _td_at + screen_up * TopDown.Camera.RISE
+
+	global_position = at + dir * TopDown.Camera.PULLBACK
+	# Aim one unit down the ray rather than `look_at(at)`: at PULLBACK the two are
+	# the same rotation, and this one cannot degenerate if the pullback is ever
+	# tuned to zero. Same reasoning as `_place`'s tail.
+	look_at(global_position - dir, Vector3.UP)
+
+
+## First top-down frame: snap rather than fly in, and switch the lens.
+func _enter_topdown(floor_at: Vector3) -> void:
+	_td_at = floor_at
+	_td_lead = Vector3.ZERO
+	_td_ready = true
+	_was_topdown = true
+	if TopDown.Camera.ORTHOGRAPHIC:
+		projection = PROJECTION_ORTHOGONAL
+		size = TopDown.Camera.SPAN
+	near = TopDown.Camera.NEAR
+	far = TopDown.Camera.FAR
+	# The aim, guard and first-person eases are third-person framing decisions and
+	# there is nothing in the plan view for them to move. Zeroing them here rather
+	# than leaving them running is what stops a bow raised in top-down from
+	# silently arriving as a shoulder-cam the moment the view is toggled back.
+	_fp = false
+	_fp01 = 0.0
+	_aim01 = 0.0
+	_swing_bias_deg = 0.0
+	_lift_bias_deg = 0.0
+	_wall_engaged = false
+	_grab_cursor()
+
+
+## Hand the viewport back to the third-person rig. Runs once, on the frame the
+## mode goes off — the `_initialised` reset is what makes `_physics_process` snap
+## the boom back behind the hero instead of easing across the room from an eye
+## that was 40 m in the air.
+func _leave_topdown() -> void:
+	_was_topdown = false
+	_td_ready = false
+	projection = PROJECTION_PERSPECTIVE
+	fov = fov_free
+	near = 0.05
+	far = 140.0
+	_initialised = false
+	_grab_cursor()

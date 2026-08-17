@@ -87,6 +87,14 @@ func _rebuild() -> void:
 
 	_mi.mesh = mesh
 
+	# **The lid comes off, the collider does not.** A ceiling slab is what keeps a
+	# hookshot bolt and an arced leap inside the room, so the top-down view hides
+	# the MESH and leaves the shape below exactly where it was. See
+	# `scripts/world/cutaway.gd` for why that split is load-bearing rather than
+	# tidy. Floors, ledges and step platforms are untouched — `ceiling` is the
+	# whole test, because a ledge is a floor you are meant to see from above.
+	_mi.visible = not (ceiling and TopDown.enabled and TopDown.Cut.HIDE_CEILINGS)
+
 	var shape := BoxShape3D.new()
 	shape.size = Vector3(size.x, thickness, size.y)
 	_col.shape = shape
@@ -105,3 +113,9 @@ func _ensure_children() -> void:
 		_col = CollisionShape3D.new()
 		_col.name = "Shape"
 		add_child(_col)
+
+
+## Rebuild against the current `TopDown.enabled`. Public so `Cutaway.apply` can
+## bring an already-built room into line when the view is toggled at runtime.
+func refresh() -> void:
+	_rebuild()
