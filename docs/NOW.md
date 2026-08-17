@@ -43,6 +43,25 @@ services, and garrison spaces. It may add only what the slice requires.
 
 ## Owner-authorised implementation alongside the freeze
 
+### Isometric view conversion
+
+The owner authorises converting the game's view from the Ocarina-of-Time
+orbiting third-person rig to a fixed isometric camera rendered by the same 3D
+engine, with the world's lids and near walls cut away and a tile grid measured
+off the built geometry. Issue #213 owns it; `scripts/constants/top_down.gd` owns
+the numbers and `docs/CONTRACT.md` §4 owns what it does to the controls.
+
+`TopDown.enabled` selects the view and the third-person rig remains intact
+behind it. That is a requirement and not a convenience: the pending human
+questions below were precommitted against the shipping view, and a conversion
+that deleted it would invalidate them rather than answer them.
+
+This authorises the view, the cutaway, the control rework the view forces, and
+the tile layer. It authorises no new floor, boss, enemy kind, quest, reward,
+gameplay system, UI screen, or production-content expansion. **Which view the
+game ships in is not yet decided** and is not this authorisation's to settle;
+that needs a cold human session, and none has been run.
+
 ### PS2 visual-cohesion initiative
 
 The owner authorises an autonomous, system-by-system visual-quality pass across

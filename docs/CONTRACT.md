@@ -932,6 +932,26 @@ Read movement as
 keyboard behave identically. Movement is **camera-relative**: the input vector is
 rotated by the camera's yaw before it becomes world motion.
 
+**That rule is what makes the isometric view free, and it is the only control
+that is.** `TopDown.enabled` pins the camera at a fixed yaw
+(`TopDown.Camera.YAW`, 45°), and rotating the stick by a constant is exactly what
+an isometric picture wants — screen-up becomes world north-west. Nothing in
+`Hero` changes for walking.
+
+Everything else the controls derive from the *lens* does change, because in this
+view the lens no longer means "where the player is attending":
+
+| Control | Third person | Isometric |
+|---|---|---|
+| guard / aim stance facing | steers to the camera's forward (`Hero._camera_heading`) | steers to the **stick**, or to a held lock — a camera forward that never moves would pin him facing north-west for the whole fight |
+| bow and hookshot aim (`HeroRanged._aim_from`) | raycast down the camera's centre ray, aim the muzzle at what the crosshair is over | raycast from the hero's eye along **his own facing**; the camera ray comes down on the floor a stride in front of him |
+| `first_person` | enters | refused at `GameCamera.set_first_person` |
+| `z_target` with nothing lockable | recentres | no-op; the yaw is pinned |
+| mouse | captured, steers the camera | released; nothing here reads it |
+
+A lock-on still frames the target, but by moving the frame and never the yaw —
+rotating the view would rotate the player's stick with it, mid-fight.
+
 **There are two ways to lock on and they are different on purpose.**
 
 `z_target` is a **TOGGLE**, which is Elden Ring rather than OOT: press to lock,
