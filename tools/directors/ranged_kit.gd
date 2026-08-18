@@ -118,7 +118,8 @@ func _bow(rig, hero) -> void:
 	_check("holding the trigger raised the bow (stance=%s)" % hero.aim_item(),
 		hero.aim_item() == &"bow")
 	await rig.capture(out.path_join("r_01b_bow_drawn.png"))
-	var aim: Vector3 = -cam.global_transform.basis.z
+	var ray := _aim_ray(cam, hero)
+	var aim: Vector3 = ray[1]
 	# From the CAMERA, not from the hero. Over the shoulder the eye sits ~0.6 m to
 	# his right, so the crosshair ray and the hero's centre line are parallel and
 	# half a metre apart — a post on the hero's line is not the thing under the
@@ -128,7 +129,7 @@ func _bow(rig, hero) -> void:
 	# Six metres out, not nine. The aim is a raycast to whatever the crosshair is
 	# over, so a post parked BEHIND the room's barrels is not what is being aimed
 	# at. The fixture has to be the first thing on the line, same as for a player.
-	post.global_position = cam.global_position + K.flat(aim) * 6.0
+	post.global_position = ray[0] + K.flat(aim) * 6.0
 	post.global_position.y = 0.0
 	await rig.wait_frames(10)
 
@@ -178,7 +179,7 @@ func _bow(rig, hero) -> void:
 	# the post inside it: every locked arrow struck the ledge and the director
 	# blamed the lock for what was a fixture in a wall. Line of sight is checked
 	# rather than assumed.
-	var right: Vector3 = K.flat(cam.global_transform.basis.x)
+	var right: Vector3 = ray[2]
 	# `await`ed: _park_off_axis waits out the lock's grace period, so calling it
 	# bare would hand back a coroutine and test that a Signal is truthy.
 	var parked: bool = await _park_off_axis(rig, hero, side, K.flat(aim), right)
@@ -261,7 +262,7 @@ func _hookshot_ring(rig, hero) -> void:
 		_fail("no camera, so there is no aim to place a ring on")
 		return
 	var muzzle: Vector3 = hero.global_position + Vector3.UP * 1.2
-	var aim: Vector3 = -cam.global_transform.basis.z
+	var aim: Vector3 = _aim_ray(cam, hero)[1]
 	var ring := HookTarget.new()
 	ring.name = "TestRing"
 	rig.scene().add_child(ring)
@@ -409,7 +410,7 @@ func _wall_distance(hero) -> float:
 	if cam == null:
 		return -1.0
 	var eye: Vector3 = hero.global_position + Vector3.UP * K.HERO_EYE_Y
-	var aim: Vector3 = -cam.global_transform.basis.z
+	var aim: Vector3 = _aim_ray(cam, hero)[1]
 	var q := PhysicsRayQueryParameters3D.create(eye, eye + aim * K.HOOK_RANGE)
 	q.collision_mask = K.L_WORLD
 	q.exclude = [hero.get_rid()]
@@ -417,6 +418,30 @@ func _wall_distance(hero) -> float:
 	if hit.is_empty():
 		return -1.0
 	return eye.distance_to(hit["position"] as Vector3)
+
+
+## Where the game aims FROM, ALONG, and what "off to the side" means — in
+## whichever view is running.
+##
+## Aim is camera-anchored in the third-person build and hero-anchored in the
+## isometric one, and that is not a detail this director can look past. Over the
+## shoulder the eye sits ~0.6 m to the hero's right, so a fixture parked on his
+## centre line is not the thing under the crosshair and the arrow correctly sails
+## past it — which is why every site below was written against the camera. From
+## overhead the camera is 40 m up the pullback and its forward ray meets the
+## flagstones a stride in front of his boots, so a fixture placed on THAT ray is
+## a hole in the ground: the post landed 40 m behind him and the hookshot ring
+## went under the floor. Three beats failed and all three were the fixture.
+##
+## Both are "on the aim". They are different rays, and the director has to ask
+## rather than assume — the third-person branch is the arithmetic that was here
+## before, unchanged, so the comparison run still measures what it always did.
+static func _aim_ray(cam, hero) -> Array[Vector3]:
+	if TopDown.enabled:
+		var forward := K.flat(-hero.global_transform.basis.z)
+		return [hero.global_position, forward, K.flat(hero.global_transform.basis.x)]
+	return [cam.global_position, -cam.global_transform.basis.z,
+		K.flat(cam.global_transform.basis.x)]
 
 
 func _other_post(rig, exclude):
