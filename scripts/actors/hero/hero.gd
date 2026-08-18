@@ -2103,6 +2103,16 @@ func _camera_heading() -> Vector3:
 ## Where the player is attending, in the top-down view: the locked target, else
 ## the stick, else where he already faces.
 ##
+## **The guard is deliberately NOT a case here, and that was checked rather than
+## assumed.** Over the shoulder a raised shield pins the facing to the camera and
+## the stick becomes a pure strafe, so the obvious reading is that this function
+## owes the overhead view an equivalent — hold the body, let the stick strafe.
+## `guard_moveset` was pointed at the question and answered no: the third-person
+## build, which is what "correct" means here, turns the body 21 to 31 degrees
+## during a guarded sideways roll. He dives INTO the roll. The guard pins the
+## facing BETWEEN dodges and not through one, so there is nothing for a guard
+## branch to preserve, and the stick is the right answer in both.
+##
 ## The stick is read through `_camera_relative` and not off the raw axes, so this
 ## keeps working if `TopDown.Camera.YAW` is ever retuned — screen-up is world
 ## north-west at 45° and would be world north at 0°, and neither this function nor

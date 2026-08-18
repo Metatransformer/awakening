@@ -112,15 +112,37 @@ func _measure_dodge(rig, hero: Node3D, spec: Dictionary) -> void:
 		_fail("%s fired Dodge %d, wanted %d" % [tag, got, want])
 
 	var moved := await _travel_during(rig, hero, before, ST_ROLL)
-	var fwd := Vector3(sin(facing), 0.0, cos(facing))
+	# **Classified in the frame the STICK was rotated into, which is the lens —
+	# not in the body's frame.** A dodge is camera-relative (`hero.wish_dir` ->
+	# `_camera_relative`), so "right" means the right of the SCREEN, and the only
+	# reason measuring off `facing_yaw` ever worked is that a raised guard pins
+	# the body to the lens, making the two frames the same frame. The isometric
+	# view separates them by the camera's 45 degrees and the equivalence stops:
+	# every roll came out rotated against the body and `roll_r` classified as a
+	# backstep, with nothing wrong with the roll. Reading the lens is one
+	# expression that is right in both views, and in the third-person build it is
+	# arithmetically the same number this line produced before.
+	var lens := hero.get_viewport().get_camera_3d()
+	var fwd := K.flat(-lens.global_transform.basis.z) if lens != null \
+		else Vector3(sin(facing), 0.0, cos(facing))
 	var ahead := moved.dot(fwd)
 	# Hero-RIGHT: forward turned -90 about Y is (-f.z, 0, f.x). Getting this sign
 	# wrong is what made the sidehops swap clips the first time round, and it is
 	# worth writing out rather than importing, because a director that shares the
 	# bug with the code it is checking checks nothing.
 	var side := moved.dot(Vector3(-fwd.z, 0.0, fwd.x))
-	print("GUARD %-10s travel ahead=%+.2f side=%+.2f (%.2f m)" % [
-		tag, ahead, side, Vector2(moved.x, moved.z).length()])
+	# How far the body turned during the dodge. Printed and NOT asserted, and the
+	# distinction is the point: a guarded roll that circles a threat you keep
+	# facing sounds like a contract, so this beat briefly asserted it — and the
+	# third-person build, which is the definition of correct here, turns 21 to 31
+	# degrees on the sideways pair. He dives INTO the roll; the guard pins the
+	# facing between dodges, not through one. An assertion invented from what the
+	# move ought to do rather than from what it does is a director that fails a
+	# shipping game, so the number is reported for a human and nothing more.
+	var turned := absf(rad_to_deg(angle_difference(
+		facing, float(hero.get(&"facing_yaw")))))
+	print("GUARD %-10s travel ahead=%+.2f side=%+.2f (%.2f m), body turned %.1f deg" % [
+		tag, ahead, side, Vector2(moved.x, moved.z).length(), turned])
 	# Dominance, not just sign: a backstep that drifts a metre sideways is a
 	# backstep the player did not ask for, and a bare sign test passes it.
 	match want:
