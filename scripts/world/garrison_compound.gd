@@ -234,13 +234,15 @@ func _build_gatehouse() -> void:
 	for sx: float in [-1.0, 1.0]:
 		_round_tower(gatehouse, "GateTowerWest" if sx < 0.0 else "GateTowerEast",
 			Vector3(sx * 4.9, 0.0, 16.25), 2.4, 7.15, 1.9, false)
-	_solid_box(
+	# The gate passage is a room you walk THROUGH, so its roof is a lid like any
+	# other -- mesh off in the isometric view, collider kept.
+	Cutaway.mark_mesh(_solid_box(
 		gatehouse,
 		"PassageRoof",
 		Vector3(6.0, 0.48, 7.2),
 		Vector3(0.0, 5.25, 15.4),
 		MAT_WALL
-	)
+	))
 	# Open timber leaves make the gate legible without ever closing the six-metre
 	# camera-safe passage. There is no closed portcullis visual: the departure
 	# boundary is a gameplay seam, while raid attackers must visibly use this arch.
@@ -721,7 +723,9 @@ func _exterior_parapet(parent: Node3D, parapet_name: StringName,
 
 func _door_canopy(parent: Node3D, label: String, at: Vector3,
 		size: Vector3, yaw: float) -> void:
-	_visual_box(parent, "%sDoorCanopy" % label, size, at, MAT_WOOD, yaw)
+	# Small, but it is a lid over a doorway and a doorway is the one square metre
+	# of a building the player has to be able to see themselves walk into.
+	Cutaway.mark(_visual_box(parent, "%sDoorCanopy" % label, size, at, MAT_WOOD, yaw))
 	for side: float in [-1.0, 1.0]:
 		var offset := Vector3(side * size.x * 0.42, -0.65, 0.0)
 		if absf(yaw) > 0.1:
@@ -790,16 +794,20 @@ func _round_tower(parent: Node3D, node_name: String, at: Vector3,
 	if junction:
 		body.add_to_group(&"garrison_junction_tower")
 
+	# The COLLIDER below still uses `height`; only the drawing is cut. A tower you
+	# can see over is not a tower you may walk through.
+	var drawn := Cutaway.cut_to(height, TopDown.Cut.TOWER_H)
+
 	var core := MeshInstance3D.new()
 	core.name = &"TowerCore"
 	var core_mesh := CylinderMesh.new()
 	core_mesh.top_radius = visual_radius
 	core_mesh.bottom_radius = visual_radius
-	core_mesh.height = height
+	core_mesh.height = drawn
 	core_mesh.radial_segments = 12
 	core.mesh = core_mesh
 	core.material_override = MAT_WALL
-	core.position.y = height * 0.5
+	core.position.y = drawn * 0.5
 	body.add_child(core)
 
 	var belt := MeshInstance3D.new()
@@ -812,6 +820,7 @@ func _round_tower(parent: Node3D, node_name: String, at: Vector3,
 	belt.mesh = belt_mesh
 	belt.material_override = MAT_WALL
 	belt.position.y = 2.15
+	belt.visible = belt.position.y + belt_mesh.height * 0.5 <= drawn
 	body.add_child(belt)
 
 	var cap := MeshInstance3D.new()
@@ -824,6 +833,11 @@ func _round_tower(parent: Node3D, node_name: String, at: Vector3,
 	cap.mesh = cap_mesh
 	cap.material_override = MAT_WALL
 	cap.position.y = height + 0.05
+	# A tower cap is the widest flat thing in the compound and it is seven metres
+	# up, so from above it is a disc of stone over whatever the tower stands on.
+	# Purely decorative -- the tower's own collision is the cylinder below it --
+	# so the whole node comes off rather than just a mesh child.
+	Cutaway.mark(cap)
 	body.add_child(cap)
 
 	var collision := CollisionShape3D.new()

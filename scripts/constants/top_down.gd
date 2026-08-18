@@ -208,6 +208,19 @@ class Cut:
 	## Pillars and columns are cut to the same line, for the same reason.
 	const PILLAR_H := 2.35
 
+	## Free-standing towers, cut like a wall rather than lidded like a roof.
+	##
+	## A gate tower is 7 m of solid stone standing between the camera and the
+	## courtyard, so hiding its cap only opens the top of a chimney -- the
+	## measured garrison frame still lost a quarter of its width to two grey
+	## cylinders. Cut, it reads as the tower's FOOTPRINT, which is what a plan
+	## view of a tower is.
+	##
+	## Deliberately taller than `WALL_H`: a tower that cuts to exactly the wall
+	## height stops being a tower and becomes a bulge in the wall, and the
+	## silhouette hierarchy is most of what tells you where the gate is.
+	const TOWER_H := 2.6
+
 
 ## The retrofitted tile layer. See `scripts/world/tile_grid.gd` for what fills it.
 class Tiles:

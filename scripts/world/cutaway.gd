@@ -54,6 +54,8 @@ extends RefCounted
 
 ## Non-kit geometry that reads as a lid. Joined at build time; see `mark`.
 const ROOF_GROUP := &"roof_visual"
+## Free-standing procedural towers, which are cut rather than lidded.
+const TOWER_GROUP := &"garrison_round_tower"
 
 
 ## Does this wall's finished face point AWAY from the camera — i.e. is it one of
@@ -116,6 +118,8 @@ static func apply(tree: SceneTree) -> void:
 	for n in tree.get_nodes_in_group(ROOF_GROUP):
 		if n is Node3D:
 			(n as Node3D).visible = not lid
+	for n in tree.get_nodes_in_group(TOWER_GROUP):
+		_recut_tower(n as Node3D)
 	_refresh(tree.current_scene)
 	# The hero, the HUD and every autoload-owned overlay hang off the root rather
 	# than off `current_scene`, and so does everything `Flow` has faded in but not
@@ -135,3 +139,41 @@ static func _refresh(from: Node) -> void:
 		from.call(&"refresh")
 	for c in from.get_children():
 		_refresh(c)
+
+
+## The height a structure is actually DRAWN to, given the height it is built to.
+##
+## The kit pieces each grew their own `_drawn_height`, because each has a reason
+## to differ -- a wall cuts only when it faces the camera, a pillar always does.
+## Anything procedural outside the kit wants the same arithmetic without the
+## policy, so it is here rather than copied a fourth time.
+static func cut_to(height: float, limit: float) -> float:
+	if not TopDown.enabled:
+		return height
+	return minf(height, limit)
+
+
+## Re-cut a procedural round tower to the current mode.
+##
+## The kit pieces rebuild themselves through `refresh()` and this file is
+## deliberately ignorant of how they do it. A garrison tower has no script of its
+## own to hold that method, so the rebuild lives here -- and it reads the tower's
+## TRUE height back off the collider rather than remembering it, because the
+## collider is the one part cutting never touches. That is what makes the toggle
+## reversible: cut and cut again is still one cut, and the third-person frame in
+## a comparison pass is the shipping view rather than a stump.
+static func _recut_tower(body: Node3D) -> void:
+	if body == null:
+		return
+	var shape := body.find_child("Shape", false, false) as CollisionShape3D
+	var cyl := shape.shape as CylinderShape3D if shape != null else null
+	if cyl == null:
+		return
+	var drawn := cut_to(cyl.height, TopDown.Cut.TOWER_H)
+	var core := body.find_child("TowerCore", false, false) as MeshInstance3D
+	if core != null and core.mesh is CylinderMesh:
+		(core.mesh as CylinderMesh).height = drawn
+		core.position.y = drawn * 0.5
+	var belt := body.find_child("TowerBelt", false, false) as MeshInstance3D
+	if belt != null and belt.mesh is CylinderMesh:
+		belt.visible = belt.position.y + (belt.mesh as CylinderMesh).height * 0.5 <= drawn

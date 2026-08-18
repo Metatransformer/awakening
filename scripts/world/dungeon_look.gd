@@ -578,10 +578,15 @@ static func _landmark_crown(frame: Node3D, landmark_role: StringName,
 		&"deepest":
 			# The deepest landmark is a compressed, wide abutment: deliberately
 			# lower and heavier than the entrance's pointed crown.
-			_box(frame, &"DeepestHood", Vector3(6.80, 0.62, 0.94),
-				Vector3(0.0, 3.58, 0.16), materials[&"structure"])
-			_box(frame, &"DeepestHoodBand", Vector3(6.10, 0.22, 1.00),
-				Vector3(0.0, 3.96, 0.16), materials[&"bronze"])
+			# Nearly seven metres of stone hanging at head height and a half: from
+			# above it is a beam laid across the bay, hiding the outflow it is
+			# supposed to frame. It is pure dressing -- no collider -- so the whole
+			# mesh comes off in the plan view rather than being cut down, which
+			# would leave a hood with no arch under it.
+			Cutaway.mark(_box(frame, &"DeepestHood", Vector3(6.80, 0.62, 0.94),
+				Vector3(0.0, 3.58, 0.16), materials[&"structure"]))
+			Cutaway.mark(_box(frame, &"DeepestHoodBand", Vector3(6.10, 0.22, 1.00),
+				Vector3(0.0, 3.96, 0.16), materials[&"bronze"]))
 			for x: float in [-2.85, 2.85]:
 				_box(frame, &"DeepestShoulder", Vector3(1.18, 2.72, 0.88),
 					Vector3(x, 2.10, 0.16), materials[&"structure"])

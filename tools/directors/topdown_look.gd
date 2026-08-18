@@ -42,7 +42,6 @@ const SHOTS: Array[Dictionary] = [
 	{"tag": "walk_e", "walk": Vector2(1.0, 0.0), "hold": 42},
 ]
 
-var _fails: int = 0
 
 
 func run(rig) -> int:
@@ -81,7 +80,12 @@ func run(rig) -> int:
 	_assert_lens(rig)
 	_assert_walls(rig)
 	_assert_lid(rig)
-	return _fails
+	_assert_no_unmarked_lids(rig)
+	# `rig.check` / `rig.fail` ARE the tally -- CLAUDE.md §2. A director that also
+	# keeps its own counter and returns it gets counted twice (three times, here,
+	# because the harness harvests a field named `_fails` as well): one unmarked
+	# lid reported as `DIRECTOR FAIL 3`.
+	return 0
 
 
 ## Rasterize the built floor and photograph the grid ON the room it was read off.
@@ -112,8 +116,25 @@ func _shoot_tile_grid(rig, hero: Node3D, home: Transform3D) -> void:
 	# the WALL stamp and every room on the level is sealed; more wall than floor
 	# means the wall footprints are over-claiming and the walkable map is a lie.
 	_check(rig, floors > 0 and walls > 0, "grid has floor (%d) and wall (%d)" % [floors, walls])
-	_check(rig, doors > 0, "grid has walkable doorways (%d)" % doors)
 	_check(rig, floors > walls, "floor (%d) outnumbers wall (%d)" % [floors, walls])
+
+	# **The door check only applies where the kit built the doors.** `KitDoorway`
+	# is what stamps DOOR, and the garrison has none — its buildings are boxes
+	# with gaps, authored in `garrison_compound`. Asserting doors there failed a
+	# scene that has no doorway primitive to find, which says nothing about the
+	# rasterizer.
+	#
+	# It is reported rather than skipped silently, because the underlying gap is
+	# real and belongs in the output where the next person will see it: on a
+	# non-kit surface the grid currently seals every building, so `is_walkable`
+	# must not be trusted there until `TileGrid` learns to read those openings.
+	var doorways := 0
+	doorways = _count_doorways(rig.scene())
+	if doorways > 0:
+		_check(rig, doors > 0, "grid has walkable doorways (%d)" % doors)
+	else:
+		print("topdown: tiles -- scene has no KitDoorway; DOOR cells not expected. "
+			+ "`is_walkable` seals buildings on non-kit surfaces (known gap, #213)")
 
 	# The one query anything downstream will actually call, asked where the answer
 	# is known: the hero is standing on the floor, so his own cell must be
@@ -219,6 +240,17 @@ func _assert_walls(rig) -> void:
 
 
 ## The lid's mesh went and its collider stayed.
+##
+## **Counted over BOTH kinds of lid, because the two production scenes have one
+## each and the first version of this only knew about one.** The dungeon is kit —
+## its ceilings are `KitSlab`s. The garrison is not kit at all: it is boxes with a
+## ceiling material on them, enrolled in `Cutaway.ROOF_GROUP`. Asking only about
+## `KitSlab` gave `hid 0` on the garrison, which reads as "the cutaway did
+## nothing" and is really "this instrument cannot see this scene's roofs".
+##
+## That is `CLAUDE.md` §2's rule landing on this director rather than on the game,
+## and it is worth the paragraph: the frame and the number disagreed, and the
+## number was the one that was wrong.
 func _assert_lid(rig) -> void:
 	var hidden := 0
 	var shown := 0
@@ -232,12 +264,44 @@ func _assert_lid(rig) -> void:
 		var col := s.get_node_or_null(^"Shape") as CollisionShape3D
 		if col != null and not col.disabled:
 			solid += 1
-	_check(rig, shown == 0, "%d ceiling slabs are still drawn" % shown)
-	_check(rig, hidden > 0, "found ceiling slabs to hide (hid %d)" % hidden)
-	# The one that makes this a camera change rather than a game change.
+
+	var grouped_hidden := 0
+	var grouped_shown := 0
+	for n in rig.scene().get_tree().get_nodes_in_group(Cutaway.ROOF_GROUP):
+		if n is Node3D:
+			if (n as Node3D).visible:
+				grouped_shown += 1
+			else:
+				grouped_hidden += 1
+
+	var total_hidden := hidden + grouped_hidden
+	var total_shown := shown + grouped_shown
+	_check(rig, total_shown == 0, "%d lids are still drawn (%d slab, %d grouped)"
+		% [total_shown, shown, grouped_shown])
+	_check(rig, total_hidden > 0, "found lids to hide (hid %d)" % total_hidden)
+	# The one that makes this a camera change rather than a game change. Only the
+	# kit slabs carry their own collider on the node we hid; a grouped roof's
+	# collider lives on the StaticBody PARENT, which `mark_mesh` deliberately left
+	# alone, so it is checked separately below.
 	_check(rig, solid == hidden,
-		"%d of %d hidden ceilings kept collision" % [solid, hidden])
-	print("topdown: lid -- %d ceilings hidden, %d still solid" % [hidden, solid])
+		"%d of %d hidden ceiling slabs kept collision" % [solid, hidden])
+	_check(rig, _grouped_parents_still_solid(rig),
+		"every hidden grouped roof still has a live collider on its parent")
+	print("topdown: lid -- %d hidden (%d slab, %d grouped), %d slab colliders live"
+		% [total_hidden, hidden, grouped_hidden, solid])
+
+
+## A grouped roof's mesh is hidden but the body it hangs off must still collide.
+## Returns true when no hidden roof-mesh has a disabled shape above it.
+func _grouped_parents_still_solid(rig) -> bool:
+	for n in rig.scene().get_tree().get_nodes_in_group(Cutaway.ROOF_GROUP):
+		var body := (n as Node).get_parent()
+		if not (body is CollisionObject3D):
+			continue  # a purely decorative panel; it never had collision to keep
+		for c in body.get_children():
+			if c is CollisionShape3D and (c as CollisionShape3D).disabled:
+				return false
+	return true
 
 
 ## The top of a kit piece's mesh, in its own local frame, or -1 if it has none.
@@ -271,10 +335,81 @@ func _gather(from: Node, out: Array[Node3D], want_walls: bool) -> void:
 
 
 func _check(rig, ok: bool, message: String) -> void:
-	if not rig.check(ok, "topdown: " + message):
-		_fails += 1
+	rig.check(ok, "topdown: " + message)
 
 
 func _fail(rig, message: String) -> void:
 	rig.fail(message)
-	_fails += 1
+
+
+## Count `KitDoorway`s, so the door assertion can tell "the rasterizer missed
+## them" apart from "this scene does not have any".
+## Returns a count rather than ticking a captured counter, and that is the
+## bug fix, not a style preference: **a GDScript lambda captures a local by
+## VALUE**, so `func(): doorways += 1` incremented the closure's own copy and left
+## the caller's `doorways` at zero forever. The dungeon stamped 432 DOOR cells and
+## this director printed "scene has no KitDoorway" in the same breath — an
+## assertion that could only ever take its silent branch.
+func _count_doorways(from: Node) -> int:
+	var n := 1 if from is KitDoorway else 0
+	for c in from.get_children():
+		n += _count_doorways(c)
+	return n
+
+
+## Nothing wide and flat is left standing over the player's head.
+##
+## **This check exists because the frame and the director disagreed and the
+## director was wrong.** `_assert_lid` counts the lids the cutaway KNOWS about,
+## so it answers "did the marked things get hidden" — and on the garrison it
+## answered yes, printed `33 hidden`, and passed, while the picture showed two
+## tower caps and a gatehouse roof sitting squarely over the courtyard. A count
+## of what you remembered to mark cannot find what you forgot to mark.
+##
+## So this asks the complementary question, of the scene rather than of the
+## group: is there anything BROAD, FLAT and ABOVE HEAD HEIGHT still drawing. That
+## is a description of a lid that does not depend on knowing who built it, which
+## is the only kind that catches the next builder somebody adds.
+##
+## The two thresholds are what keep it from firing on the whole fortress. `MIN_Y`
+## is above the hero and above the cut walls, so a parapet is not a lid. `MIN_AREA`
+## wants a footprint several times the hero's own, so a lantern bracket, a sign
+## and a beam are not lids — and neither is a doorway lintel, which is
+## architecture over an opening rather than a ceiling over a space.
+const LID_MIN_Y := 2.6
+const LID_MIN_AREA := 6.0
+
+func _assert_no_unmarked_lids(rig) -> void:
+	var found: Array[Dictionary] = []
+	_scan_overhead(rig.scene(), found)
+	found.sort_custom(func(a, b): return float(a["area"]) > float(b["area"]))
+	for r: Dictionary in found:
+		print("topdown: UNMARKED LID %.1f m2 at y=%.2f -- %s" % [r["area"], r["y"], r["path"]])
+	_check(rig, found.is_empty(),
+		"%d wide flat meshes still draw above %.1f m and are in no cutaway group"
+			% [found.size(), LID_MIN_Y])
+
+
+func _scan_overhead(n: Node, out: Array[Dictionary]) -> void:
+	if n is MeshInstance3D:
+		var mi := n as MeshInstance3D
+		if mi.mesh != null and mi.is_visible_in_tree() \
+				and not mi.is_in_group(Cutaway.ROOF_GROUP):
+			var local := mi.mesh.get_aabb()
+			var box := mi.global_transform * local
+			# **Footprint in the mesh's OWN frame, height in the world's.** An
+			# axis-aligned world box around a ROTATED thin beam is mostly empty
+			# air: the mine portal's lintel is 5.35 x 0.48 m -- 2.6 m2 of actual
+			# stone -- and its cant reported 15.7 m2, four sixths of it corner.
+			# That is enough to promote a doorframe to a roof, and this check is
+			# only worth having if it distinguishes the two.
+			var scale := mi.global_transform.basis.get_scale()
+			var area := (local.size.x * scale.x) * (local.size.z * scale.z)
+			if box.position.y > LID_MIN_Y and area > LID_MIN_AREA:
+				out.append({
+					"area": area,
+					"y": box.position.y,
+					"path": str(mi.get_path()).replace("/root/", ""),
+				})
+	for c in n.get_children():
+		_scan_overhead(c, out)
